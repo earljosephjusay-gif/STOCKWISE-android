@@ -1,6 +1,3 @@
-"use server";
-
-import { revalidatePath } from "next/cache";
 import * as engine from "@/lib/engine";
 import * as catalog from "@/lib/catalog";
 import { AppError, type Shortage } from "@/lib/errors";
@@ -38,7 +35,6 @@ function describe(e: unknown): Fail {
 async function run<T extends object>(fn: () => Promise<T>): Promise<Ok<T> | Fail> {
   try {
     const r = await fn();
-    revalidatePath("/", "layout");
     return { ok: true, ...r };
   } catch (e) {
     return describe(e);
