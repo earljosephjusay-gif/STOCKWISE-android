@@ -1,4 +1,8 @@
+"use client";
+
 import Link from "next/link";
+import { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import Tabs, { INVENTORY_TABS } from "@/components/Tabs";
 import { StatusBadges } from "@/components/StatusBadges";
 import { btnPrimary, Empty, inputCls, PageHeader, TableWrap, td, th, btnGhost } from "@/components/ui";
@@ -6,20 +10,40 @@ import { fmtMoney } from "@/lib/fixed";
 import { fmtDay, qtyDisplay } from "@/lib/format";
 import { listCategories, listProducts } from "@/lib/queries";
 import { getSettings, todayInTz } from "@/lib/settings";
+import { useLocalData } from "@/components/useLocalData";
 
-export const dynamic = "force-dynamic";
-type SP = Promise<Record<string, string | string[] | undefined>>;
-const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
+export default function InventoryPage() {
+  return (
+    <Suspense fallback={<p className="py-8 text-center text-sm text-slate-500">Loading inventory…</p>}>
+      <InventoryContent />
+    </Suspense>
+  );
+}
 
-export default async function InventoryPage({ searchParams }: { searchParams: SP }) {
-  const sp = await searchParams;
-  const st = await getSettings();
-  const today = todayInTz(st.timezone);
-  const q = first(sp.q).trim();
-  const categoryId = Number(first(sp.category)) || undefined;
-  const status = first(sp.status);
-  const sort = first(sp.sort);
-  const [products, cats] = await Promise.all([listProducts({ q, categoryId, status, sort }, today, st.nearExpiryDays), listCategories()]);
+function InventoryContent() {
+  const params = useSearchParams();
+  const key = params.toString();
+  const q = (params.get("q") ?? "").trim();
+  const categoryId = Number(params.get("category")) || undefined;
+  const status = params.get("status") ?? "";
+  const sort = params.get("sort") ?? "";
+
+  const { data, error, loading } = useLocalData(async () => {
+    const st = await getSettings();
+    const today = todayInTz(st.timezone);
+    const [products, cats] = await Promise.all([
+      listProducts({ q, categoryId, status, sort }, today, st.nearExpiryDays),
+      listCategories(),
+    ]);
+    return { st, today, products, cats };
+  }, key);
+
+  if (!data) {
+    if (error) return <p className="rounded-lg bg-red-50 p-4 text-sm text-red-700">{error}</p>;
+    return <p className="py-8 text-center text-sm text-slate-500">{loading ? "Loading inventory…" : "No inventory data."}</p>;
+  }
+
+  const { st, today, products, cats } = data;
   const m = (v: string) => fmtMoney(v, st.currencySymbol);
   const filtered = !!(q || categoryId || status);
 
