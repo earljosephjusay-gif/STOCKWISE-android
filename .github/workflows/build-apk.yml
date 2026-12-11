@@ -10,6 +10,7 @@ on:
       - "next.config.ts"
       - "package.json"
       - "src/**"
+      - "scripts/**"
       - ".github/workflows/build-apk.yml"
 
 permissions:
