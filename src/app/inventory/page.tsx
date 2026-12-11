@@ -107,7 +107,7 @@ function InventoryContent() {
           <ul className="space-y-2 md:hidden">
             {products.map((p) => (
               <li key={p.id}>
-                <Link href={`/inventory/${p.id}`} className="block rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+                <Link href={`/inventory/item?id=${p.id}`} className="block rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <p className="font-semibold text-slate-900">{p.name}</p>
@@ -145,7 +145,7 @@ function InventoryContent() {
                   {products.map((p) => (
                     <tr key={p.id} className="hover:bg-slate-50">
                       <td className={td}>
-                        <Link href={`/inventory/${p.id}`} className="font-medium text-emerald-800 hover:underline">
+                        <Link href={`/inventory/item?id=${p.id}`} className="font-medium text-emerald-800 hover:underline">
                           {p.name}
                         </Link>
                         <div className="text-xs text-slate-500">{[p.brand, p.variant, p.sku].filter(Boolean).join(" · ")}</div>
