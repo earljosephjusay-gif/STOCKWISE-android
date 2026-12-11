@@ -1,3 +1,6 @@
+"use client";
+
+import { useLocalData } from "@/components/useLocalData";
 import CountForm, { type CountProduct } from "@/components/CountForm";
 import Tabs, { INVENTORY_TABS } from "@/components/Tabs";
 import { Card, PageHeader, TableWrap, td, th } from "@/components/ui";
@@ -6,13 +9,21 @@ import { fmtDateTime } from "@/lib/format";
 import { listAdjustments, listCategories, listProducts, toOption } from "@/lib/queries";
 import { getSettings, todayInTz } from "@/lib/settings";
 
-export const dynamic = "force-dynamic";
+export default function CountPage() {
+  const { data, error } = useLocalData(async () => {
+    const st = await getSettings();
+    const today = todayInTz(st.timezone);
+    const [products, cats, adjustments] = await Promise.all([
+      listProducts({}, today, st.nearExpiryDays),
+      listCategories(),
+      listAdjustments(30),
+    ]);
+    const items: CountProduct[] = products.map((p) => ({ ...toOption(p), category: p.categoryName ?? "" }));
+    return { st, items, cats, adjustments };
+  }, "stock-count");
+  if (!data) return error ? <p className="rounded-lg bg-red-50 p-4 text-sm text-red-700">{error}</p> : <p className="py-8 text-center text-sm text-slate-500">Loading stock count…</p>;
+  const { st, items, cats, adjustments } = data;
 
-export default async function CountPage() {
-  const st = await getSettings();
-  const today = todayInTz(st.timezone);
-  const [products, cats, adjustments] = await Promise.all([listProducts({}, today, st.nearExpiryDays), listCategories(), listAdjustments(30)]);
-  const items: CountProduct[] = products.map((p) => ({ ...toOption(p), category: p.categoryName ?? "" }));
   return (
     <>
       <PageHeader title="Physical stock count" subtitle="Compare what is on the shelf with the records. Nothing changes until you review and confirm." />
