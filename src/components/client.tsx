@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { voidExpenseAction, voidPurchaseAction, voidSaleAction, voidWasteAction } from "@/app/actions";
 import type { Shortage } from "@/lib/errors";
 import type { ProductOption } from "@/lib/queries";
@@ -105,7 +104,6 @@ export function VoidButton({ kind, id, label = "Void", warning }: { kind: keyof 
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const router = useRouter();
 
   if (!open) {
     return (
@@ -130,7 +128,7 @@ export function VoidButton({ kind, id, label = "Void", warning }: { kind: keyof 
               if (!r.ok) setError(r.error);
               else {
                 setOpen(false);
-                router.refresh();
+                window.location.reload();
               }
             })
           }
