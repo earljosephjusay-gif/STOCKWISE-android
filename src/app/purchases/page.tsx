@@ -141,7 +141,7 @@ function PurchasesContent() {
                 {list.map((p) => (
                   <tr key={p.id} className="hover:bg-slate-50">
                     <td className={td}>
-                      <Link className="font-medium text-emerald-800 hover:underline" href={`/purchases/${p.id}`}>
+                      <Link className="font-medium text-emerald-800 hover:underline" href={`/purchases/item?id=${p.id}`}>
                         #{p.id}
                       </Link>
                     </td>
