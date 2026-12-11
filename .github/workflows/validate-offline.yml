@@ -29,6 +29,8 @@ jobs:
       - name: Check lint
         run: npm run lint
       - name: Run local inventory acceptance tests
+        env:
+          NODE_ENV: test
         run: npm run test:acceptance
       - name: Build static app bundle
         run: npm run build
