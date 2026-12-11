@@ -1,4 +1,9 @@
+"use client";
+
+import { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import { sql } from "drizzle-orm";
+import { useLocalData } from "@/components/useLocalData";
 import { VoidButton } from "@/components/client";
 import { WasteForm, type BatchOpt } from "@/components/MiscForms";
 import { Badge, Card, DateFilter, Empty, PageHeader, TableWrap, td, th } from "@/components/ui";
@@ -7,28 +12,38 @@ import { WASTE_LABEL, fmtDay, qtyDisplay } from "@/lib/format";
 import { listWaste, productOptions, rows } from "@/lib/queries";
 import { getSettings, monthStart, todayInTz } from "@/lib/settings";
 
-export const dynamic = "force-dynamic";
-type SP = Promise<Record<string, string | string[] | undefined>>;
-const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const DATE = /^\\d{4}-\\d{2}-\\d{2}$/;
 
-export default async function WastePage({ searchParams }: { searchParams: SP }) {
-  const sp = await searchParams;
-  const st = await getSettings();
-  const today = todayInTz(st.timezone);
-  const from = DATE.test(first(sp.from)) ? first(sp.from) : monthStart(today);
-  const to = DATE.test(first(sp.to)) ? first(sp.to) : today;
-  const [products, list, batches] = await Promise.all([
-    productOptions(today, st.nearExpiryDays),
-    listWaste({ from, to }),
-    rows<BatchOpt>(sql`select b.id, b.product_id as "productId", b.expiry_date::text as expiry, b.qty_remaining::text as remaining, p.base_unit as "baseUnit"
-      from batches b join products p on p.id = b.product_id where b.qty_remaining > 0 order by b.expiry_date, b.id`),
-  ]);
+export default function WastePage() {
+  return <Suspense fallback={<p className="py-8 text-center text-sm text-slate-500">Loading waste records…</p>}><WasteContent /></Suspense>;
+}
+
+function WasteContent() {
+  const params = useSearchParams();
+  const key = params.toString();
+  const { data, error } = useLocalData(async () => {
+    const st = await getSettings();
+    const today = todayInTz(st.timezone);
+    const rawFrom = params.get("from") ?? "";
+    const rawTo = params.get("to") ?? "";
+    const from = DATE.test(rawFrom) ? rawFrom : monthStart(today);
+    const to = DATE.test(rawTo) ? rawTo : today;
+    const [products, list, batches] = await Promise.all([
+      productOptions(today, st.nearExpiryDays),
+      listWaste({ from, to }),
+      rows<BatchOpt>(sql`select b.id, b.product_id as "productId", b.expiry_date::text as expiry, b.qty_remaining::text as remaining, p.base_unit as "baseUnit"
+        from batches b join products p on p.id = b.product_id where b.qty_remaining > 0 order by b.expiry_date, b.id`),
+    ]);
+    return { st, today, from, to, products, list, batches };
+  }, key);
+  if (!data) return error ? <p className="rounded-lg bg-red-50 p-4 text-sm text-red-700">{error}</p> : <p className="py-8 text-center text-sm text-slate-500">Loading waste records…</p>;
+  const { st, today, from, to, products, list, batches } = data;
   const m = (v: string | bigint) => fmtMoney(v, st.currencySymbol);
   const active = list.filter((w) => w.status === "active");
   const total = active.reduce((a, w) => a + parseFixed(w.cost, MONEY), 0n);
   const byReason = new Map<string, bigint>();
   for (const w of active) byReason.set(w.reason, (byReason.get(w.reason) ?? 0n) + parseFixed(w.cost, MONEY));
+
   return (
     <>
       <PageHeader title="Waste & damaged goods" subtitle="Record expired, spoiled, damaged, missing or discarded stock. Stock is reduced and a movement is saved — nothing disappears silently." />
