@@ -1,24 +1,39 @@
+"use client";
+
+import { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import Tabs, { INVENTORY_TABS } from "@/components/Tabs";
 import { btnPrimary, Empty, inputCls, PageHeader, TableWrap, td, th } from "@/components/ui";
 import { fmtQty } from "@/lib/fixed";
 import { fmtDateTime, MOVE_LABEL } from "@/lib/format";
 import { listMovements } from "@/lib/queries";
 import { getSettings } from "@/lib/settings";
+import { useLocalData } from "@/components/useLocalData";
 
-export const dynamic = "force-dynamic";
-type SP = Promise<Record<string, string | string[] | undefined>>;
-const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const DATE = /^\\d{4}-\\d{2}-\\d{2}$/;
 
-export default async function MovementsPage({ searchParams }: { searchParams: SP }) {
-  const sp = await searchParams;
-  const st = await getSettings();
-  const from = DATE.test(first(sp.from)) ? first(sp.from) : undefined;
-  const to = DATE.test(first(sp.to)) ? first(sp.to) : undefined;
-  const type = first(sp.type) in MOVE_LABEL ? first(sp.type) : undefined;
-  const productId = Number(first(sp.product)) || undefined;
-  const moves = await listMovements({ from, to, type, productId, limit: 300 }, st.timezone);
-  const refHref = (t: string | null, id: number | null) => (t === "sale" ? `/sales/${id}` : t === "purchase" ? `/purchases/${id}` : t === "waste" ? "/waste" : null);
+export default function MovementsPage() {
+  return <Suspense fallback={<p className="py-8 text-center text-sm text-slate-500">Loading movements…</p>}><MovementsContent /></Suspense>;
+}
+
+function MovementsContent() {
+  const params = useSearchParams();
+  const key = params.toString();
+  const { data, error } = useLocalData(async () => {
+    const st = await getSettings();
+    const rawFrom = params.get("from") ?? "";
+    const rawTo = params.get("to") ?? "";
+    const rawType = params.get("type") ?? "";
+    const from = DATE.test(rawFrom) ? rawFrom : undefined;
+    const to = DATE.test(rawTo) ? rawTo : undefined;
+    const type = rawType in MOVE_LABEL ? rawType : undefined;
+    const productId = Number(params.get("product")) || undefined;
+    const moves = await listMovements({ from, to, type, productId, limit: 300 }, st.timezone);
+    return { st, from, to, type, productId, moves };
+  }, key);
+  if (!data) return error ? <p className="rounded-lg bg-red-50 p-4 text-sm text-red-700">{error}</p> : <p className="py-8 text-center text-sm text-slate-500">Loading movements…</p>;
+  const { st, from, to, type, productId, moves } = data;
+  const refHref = (t: string | null, id: number | null) => (t === "sale" ? `/sales/item?id=${id}` : t === "purchase" ? `/purchases/item?id=${id}` : t === "waste" ? "/waste" : null);
 
   return (
     <>
