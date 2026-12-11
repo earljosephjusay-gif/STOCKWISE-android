@@ -1,12 +1,9 @@
 /**
  * STOCKWISE acceptance tests (engine level).
- * Runs ONLY against a throw-away database whose name contains "stockwise_test".
- *   DATABASE_URL=postgresql://.../stockwise_test npx tsx scripts/acceptance.ts
+ * Uses a fresh in-memory PGlite database. No persistent or remote data is touched.
  */
 import { sql } from "drizzle-orm";
 import { closeOfflineDatabase, getOfflineDatabase } from "../src/db/offline";
-type TestDb = Awaited<ReturnType<typeof getOfflineDatabase>>["db"];
-let db: TestDb;
 import * as engine from "../src/lib/engine";
 import * as catalog from "../src/lib/catalog";
 import { exportBackup, restoreBackup } from "../src/lib/backup";
@@ -15,6 +12,9 @@ import { AppError } from "../src/lib/errors";
 import { toCsv } from "../src/lib/csv";
 import { countSchema, parseInput, productSchema, saleSchema } from "../src/lib/validation";
 import { ensureSeed, resetSeedFlag, todayInTz } from "../src/lib/settings";
+
+type TestDb = Awaited<ReturnType<typeof getOfflineDatabase>>["db"];
+let db: TestDb;
 
 
 let passed = 0;
