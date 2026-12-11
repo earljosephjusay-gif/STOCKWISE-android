@@ -1,0 +1,75 @@
+name: Import STOCKWISE source ZIP
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import-source:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Find and safely extract uploaded source ZIP
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os, zipfile, shutil
+          from pathlib import Path, PurePosixPath
+
+          candidates = [p for p in Path(".").glob("*.zip") if p.is_file()]
+          if not candidates:
+              raise SystemExit("No .zip file found in the repository root. Upload your original STOCKWISE source ZIP first.")
+
+          archive = candidates[0]
+          temp = Path("/tmp/stockwise-source")
+          temp.mkdir(parents=True, exist_ok=True)
+
+          with zipfile.ZipFile(archive) as z:
+              safe = []
+              for info in z.infolist():
+                  name = info.filename.replace("\\", "/")
+                  path = PurePosixPath(name)
+                  if path.is_absolute() or ".." in path.parts:
+                      continue
+                  if any(part in {"node_modules", ".next", ".git", "dist", "build", "coverage"} for part in path.parts):
+                      continue
+                  if any(part.startswith(".env") for part in path.parts):
+                      continue
+                  safe.append(info)
+              z.extractall(temp, safe)
+
+          package_files = list(temp.rglob("package.json"))
+          roots = [p.parent for p in package_files if p.parent != temp]
+          root = roots[0] if roots else temp
+          if not (root / "package.json").exists():
+              raise SystemExit("Could not find package.json in the uploaded ZIP. Please upload the original project ZIP.")
+
+          excluded_dirs = {"node_modules", ".next", ".git", "dist", "build", "coverage"}
+          for src in root.iterdir():
+              dest = Path(".") / src.name
+              if src.name in excluded_dirs or src.name.startswith(".env") or src.name.endswith(".zip"):
+                  continue
+              if src.is_dir():
+                  shutil.copytree(src, dest, dirs_exist_ok=True, ignore=shutil.ignore_patterns(*excluded_dirs, ".env*"))
+              else:
+                  shutil.copy2(src, dest)
+
+          archive.unlink()
+          print("Imported source files from", archive.name)
+          PY
+
+      - name: Commit imported source
+        run: |
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "No source changes detected."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .
+          git commit -m "Import STOCKWISE application source"
+          git push
