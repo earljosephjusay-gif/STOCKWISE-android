@@ -60,7 +60,7 @@ export default function PurchaseForm({
           .map((l) => ({ productId: l.productId, qty: l.qty.trim(), unit: l.unit, unitCost: l.cost.trim() || "0", expiryDate: l.expiry || null })),
       });
       if (!r.ok) setError(r.error);
-      else router.push(`/purchases/${(r as { id: number }).id}`);
+      else router.push(`/purchases/item?id=${(r as { id: number }).id}`);
     });
   }
 
