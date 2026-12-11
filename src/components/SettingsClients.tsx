@@ -1,7 +1,6 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import {
   addCategoryAction,
   addUnitAction,
@@ -12,6 +11,10 @@ import {
   saveSupplierAction,
 } from "@/app/actions";
 import type { AppSettings } from "@/lib/settings";
+import { exportBackup, restoreBackup } from "@/lib/backup";
+import { REPORT_TYPES, defaultRange, runReport } from "@/lib/reports";
+import { getSettings } from "@/lib/settings";
+import { toCsv } from "@/lib/csv";
 import { Alert } from "./client";
 import { btnDanger, btnGhost, btnPrimary, Field, inputCls } from "./ui";
 
@@ -19,7 +22,6 @@ export function SettingsForm({ s }: { s: AppSettings }) {
   const [v, setV] = useState({ ...s, nearExpiryDays: String(s.nearExpiryDays) });
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
-  const router = useRouter();
   const set = (k: keyof typeof v, val: string) => setV((p) => ({ ...p, [k]: val }));
   return (
     <form
@@ -29,7 +31,7 @@ export function SettingsForm({ s }: { s: AppSettings }) {
         start(async () => {
           const r = await saveSettingsAction({ ...v, nearExpiryDays: Number(v.nearExpiryDays) });
           setMsg(r.ok ? { ok: true, text: "Settings saved." } : { ok: false, text: r.error });
-          if (r.ok) router.refresh();
+          if (r.ok) window.location.reload();
         });
       }}
     >
@@ -263,9 +265,30 @@ export function BackupRestore() {
   const [typed, setTyped] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [downloadBusy, setDownloadBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const router = useRouter();
 
+  async function downloadBackup() {
+    setDownloadBusy(true);
+    setMsg(null);
+    try {
+      const backup = await exportBackup();
+      const stamp = backup.exportedAt.slice(0, 19).replace(/[:T]/g, "-");
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+      const url = window.URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `stockwise-backup-${stamp}.json`;
+      anchor.click();
+      window.URL.revokeObjectURL(url);
+      setMsg({ ok: true, text: "Backup prepared. Keep this file somewhere safe." });
+    } catch (e) {
+      setMsg({ ok: false, text: (e as Error).message });
+    } finally {
+      setDownloadBusy(false);
+    }
+  }
   async function restore() {
     if (!file) return;
     setBusy(true);
@@ -278,9 +301,8 @@ export function BackupRestore() {
       } catch {
         throw new Error("The selected file is not valid JSON, so it is not a STOCKWISE backup.");
       }
-      const res = await fetch("/api/restore", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ confirm: "RESTORE", backup }) });
-      const data = (await res.json()) as { ok: boolean; error?: string; counts?: Record<string, number> };
-      if (!data.ok) throw new Error(data.error ?? "Restore failed");
+      const result = await restoreBackup(backup);
+      const data = { ok: true, counts: result.counts };
       const c = data.counts ?? {};
       setMsg({ ok: true, text: `Restore complete: ${c.products ?? 0} products, ${c.sales ?? 0} sales, ${c.purchases ?? 0} purchases, ${c.inventoryMovements ?? 0} stock movements restored.` });
       setFile(null);
@@ -302,9 +324,9 @@ export function BackupRestore() {
           A complete backup file (JSON) of products, categories, suppliers, purchases, sales, returns, expenses, batches, waste, stock counts and the full movement history. Keep it somewhere safe —
           it contains private business records.
         </p>
-        <a href="/api/backup" className={`${btnPrimary} mt-3`}>
-          Download full backup
-        </a>
+        <button type="button" onClick={downloadBackup} disabled={downloadBusy} className={`${btnPrimary} mt-3`}>
+          {downloadBusy ? "Preparing backup…" : "Download full backup"}
+        </button>
       </div>
       <div className="rounded-lg border border-amber-300 bg-amber-50 p-4">
         <h3 className="font-semibold text-amber-900">Restore from a backup</h3>
@@ -322,6 +344,46 @@ export function BackupRestore() {
         </button>
       </div>
       {msg ? <Alert kind={msg.ok ? "success" : "error"}>{msg.text}</Alert> : null}
+    </div>
+  );
+}
+
+export function ReportExports() {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function download(type: string) {
+    setBusy(type);
+    setError(null);
+    try {
+      const st = await getSettings();
+      const range = defaultRange(st);
+      const report = await runReport(type, { ...range, group: "day" }, st);
+      const csv = toCsv(report.columns, report.rows);
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+      const url = window.URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `stockwise-${type}-${range.from}_${range.to}.csv`;
+      anchor.click();
+      window.URL.revokeObjectURL(url);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not export this report.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap gap-2">
+        {REPORT_TYPES.map((report) => (
+          <button key={report.id} type="button" className={btnGhost} disabled={busy !== null} onClick={() => download(report.id)}>
+            {busy === report.id ? "Preparing…" : report.label}
+          </button>
+        ))}
+      </div>
+      {error ? <Alert>{error}</Alert> : null}
     </div>
   );
 }
