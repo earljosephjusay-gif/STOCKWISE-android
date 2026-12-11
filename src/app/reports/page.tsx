@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useLocalData } from "@/components/useLocalData";
 import { Card, Empty, PageHeader, TableWrap, btnGhost, btnPrimary, inputCls, td, th } from "@/components/ui";
 import { REPORT_TYPES, defaultRange, runReport } from "@/lib/reports";
+import { toCsv } from "@/lib/csv";
 import { getSettings } from "@/lib/settings";
 
 const DATE = /^\\d{4}-\\d{2}-\\d{2}$/;
@@ -33,8 +34,17 @@ function ReportsContent() {
   }, key);
   if (!data) return error ? <p className="rounded-lg bg-red-50 p-4 text-sm text-red-700">{error}</p> : <p className="py-8 text-center text-sm text-slate-500">Loading reports…</p>;
   const { st, type, meta, from, to, group, report } = data;
-  const qs = new URLSearchParams({ type, from, to, ...(type === "sales-periodic" ? { group } : {}) }).toString();
   const groups = [...new Set(REPORT_TYPES.map((r) => r.group))];
+  function downloadCsv() {
+    const csv = toCsv(report.columns, report.rows);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = window.URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `stockwise-${type}-${from}_${to}.csv`;
+    anchor.click();
+    window.URL.revokeObjectURL(url);
+  }
 
   return (
     <>
@@ -79,9 +89,7 @@ function ReportsContent() {
           </label>
         ) : null}
         <button className={btnPrimary}>Show</button>
-        <a className={btnGhost} href={`/api/export/${type}?${qs}`}>
-          Export CSV
-        </a>
+        <button type="button" className={btnGhost} onClick={downloadCsv}>Export CSV</button>
       </form>
 
       <h2 className="mb-2 text-lg font-bold text-slate-900">{report.title}</h2>
