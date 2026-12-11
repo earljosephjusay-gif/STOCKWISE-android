@@ -1,6 +1,7 @@
 "use client";
 
-import { useSearchParams, Suspense } from "next/navigation";
+import { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import { useLocalData } from "@/components/useLocalData";
 import { VoidButton } from "@/components/client";
 import { ExpenseForm } from "@/components/MiscForms";
