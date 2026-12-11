@@ -49,7 +49,7 @@ export default function SaleForm({ products, today, symbol }: { products: Produc
       if (!r.ok) {
         setError(r.error);
         setShortages(r.shortages ?? []);
-      } else router.push(`/sales/${(r as { id: number }).id}`);
+      } else router.push(`/sales/item?id=${(r as { id: number }).id}`);
     });
   }
 
