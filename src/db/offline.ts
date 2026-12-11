@@ -53,13 +53,14 @@ async function applyMigrations(client: PGlite): Promise<void> {
 }
 
 export async function getOfflineDatabase(): Promise<OfflineConnection> {
-  if (typeof window === "undefined") {
+  const testRuntime = typeof window === "undefined" && process.env.NODE_ENV === "test";
+  if (typeof window === "undefined" && !testRuntime) {
     throw new Error("The on-device STOCKWISE database can only be opened in the app.");
   }
 
   if (!connectionPromise) {
     connectionPromise = (async () => {
-      const client = new PGlite(DATABASE_URL);
+      const client = testRuntime ? new PGlite() : new PGlite(DATABASE_URL);
       await client.waitReady;
       await applyMigrations(client);
       const db = drizzle({ client, schema });
