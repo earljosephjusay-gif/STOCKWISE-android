@@ -1,0 +1,113 @@
+import { Card, Empty, PageHeader, TableWrap, btnGhost, btnPrimary, inputCls, td, th } from "@/components/ui";
+import { REPORT_TYPES, defaultRange, runReport } from "@/lib/reports";
+import { getSettings } from "@/lib/settings";
+
+export const dynamic = "force-dynamic";
+type SP = Promise<Record<string, string | string[] | undefined>>;
+const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+export default async function ReportsPage({ searchParams }: { searchParams: SP }) {
+  const sp = await searchParams;
+  const st = await getSettings();
+  const def = defaultRange(st);
+  const type = REPORT_TYPES.some((r) => r.id === first(sp.type)) ? first(sp.type) : "financial";
+  const meta = REPORT_TYPES.find((r) => r.id === type)!;
+  const from = DATE.test(first(sp.from)) ? first(sp.from) : def.from;
+  const to = DATE.test(first(sp.to)) ? first(sp.to) : def.to;
+  const group = ["day", "week", "month"].includes(first(sp.group)) ? first(sp.group) : "day";
+  const report = await runReport(type, { from, to, group }, st);
+  const qs = new URLSearchParams({ from, to, ...(type === "sales-periodic" ? { group } : {}) }).toString();
+  const groups = [...new Set(REPORT_TYPES.map((r) => r.group))];
+
+  return (
+    <>
+      <PageHeader title="Reports" subtitle="Built from your saved records. Export any report as CSV (spreadsheet-safe). A CSV report is not a full backup — use Settings → Backup for that." />
+      <form className="mb-4 grid gap-2 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:grid-cols-[2fr_1fr_1fr_auto_auto] sm:items-end">
+        <label className="text-sm font-medium text-slate-700">
+          Report
+          <select name="type" defaultValue={type} className={`${inputCls} mt-1`}>
+            {groups.map((g) => (
+              <optgroup key={g} label={g}>
+                {REPORT_TYPES.filter((r) => r.group === g).map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.label}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+        </label>
+        {meta.dated ? (
+          <>
+            <label className="text-sm font-medium text-slate-700">
+              From
+              <input type="date" name="from" defaultValue={from} className={`${inputCls} mt-1`} />
+            </label>
+            <label className="text-sm font-medium text-slate-700">
+              To
+              <input type="date" name="to" defaultValue={to} className={`${inputCls} mt-1`} />
+            </label>
+          </>
+        ) : (
+          <div className="hidden sm:col-span-2 sm:block" />
+        )}
+        {type === "sales-periodic" ? (
+          <label className="text-sm font-medium text-slate-700 sm:col-span-5">
+            Group by
+            <select name="group" defaultValue={group} className={`${inputCls} mt-1 sm:w-48`}>
+              <option value="day">Day</option>
+              <option value="week">Week</option>
+              <option value="month">Month</option>
+            </select>
+          </label>
+        ) : null}
+        <button className={btnPrimary}>Show</button>
+        <a className={btnGhost} href={`/api/export/${type}?${qs}`}>
+          Export CSV
+        </a>
+      </form>
+
+      <h2 className="mb-2 text-lg font-bold text-slate-900">{report.title}</h2>
+      {report.summary.length ? (
+        <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {report.summary.map(([k, v]) => (
+            <Card key={k}>
+              <p className="text-xs font-medium uppercase text-slate-500">{k}</p>
+              <p className="mt-1 text-lg font-bold text-slate-900">{v}</p>
+            </Card>
+          ))}
+        </div>
+      ) : null}
+      {report.rows.length === 0 ? (
+        <Empty title="No records for this report" text="Nothing matches the selected period yet." />
+      ) : (
+        <TableWrap>
+          <table className="min-w-full">
+            <thead>
+              <tr>
+                {report.columns.map((c) => (
+                  <th key={c} className={th}>
+                    {c}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {report.rows.map((r, i) => (
+                <tr key={i}>
+                  {r.map((c, j) => (
+                    <td key={j} className={`${td} ${typeof c === "number" || /^-?[\d,]+(\.\d+)?$/.test(String(c ?? "")) ? "text-right tabular-nums" : ""}`}>
+                      {c === null || c === "" ? "—" : String(c)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableWrap>
+      )}
+      {report.note ? <p className="mt-3 text-xs text-slate-500">{report.note}</p> : null}
+    </>
+  );
+}

@@ -1,0 +1,25 @@
+@import "tailwindcss";
+
+html {
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+input,
+select,
+textarea,
+button {
+  font-family: inherit;
+}
+
+/* keep number inputs usable on narrow screens */
+input[type="number"] {
+  -moz-appearance: textfield;
+}
+
+details > summary {
+  list-style: none;
+}
+details > summary::-webkit-details-marker {
+  display: none;
+}
