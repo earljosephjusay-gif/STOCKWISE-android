@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { submitExpenseAction, submitReturnAction, submitWasteAction } from "@/app/actions";
 import { qtyDisplay, WASTE_LABEL, fmtDay } from "@/lib/format";
 import { fmtQty } from "@/lib/fixed";
@@ -24,7 +23,6 @@ export function WasteForm({ products, batches, today }: { products: ProductOptio
   const [error, setError] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const router = useRouter();
   const p = products.find((x) => x.id === productId);
   const pb = batches.filter((b) => b.productId === productId);
   const base = p ? baseQtyOf(p, qty, unit) : null;
@@ -40,7 +38,7 @@ export function WasteForm({ products, batches, today }: { products: ProductOptio
         setQty("");
         setNotes("");
         setBatchId("");
-        router.refresh();
+        window.location.reload();
       }
     });
   }
@@ -129,7 +127,6 @@ export function ExpenseForm({ today, symbol }: { today: string; symbol: string }
   const [error, setError] = useState<string | null>(null);
   const [ok, setOk] = useState(false);
   const [pending, start] = useTransition();
-  const router = useRouter();
 
   function submit() {
     setError(null);
@@ -142,7 +139,7 @@ export function ExpenseForm({ today, symbol }: { today: string; symbol: string }
         setAmount("");
         setDescription("");
         setNotes("");
-        router.refresh();
+        window.location.reload();
       }
     });
   }
@@ -205,7 +202,6 @@ export function ReturnForm({
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const router = useRouter();
 
   if (!open)
     return (
@@ -241,7 +237,7 @@ export function ReturnForm({
               if (!r.ok) setError(r.error);
               else {
                 setOpen(false);
-                router.refresh();
+                window.location.reload();
               }
             })
           }
