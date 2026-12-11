@@ -1,21 +1,36 @@
+"use client";
+
 import Link from "next/link";
+import { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import { DateFilter, Empty, PageHeader, TableWrap, btnPrimary, statusBadge, td, th } from "@/components/ui";
 import { MONEY, fmtMoney, formatFixed, parseFixed } from "@/lib/fixed";
 import { fmtDay } from "@/lib/format";
 import { listSales } from "@/lib/queries";
 import { getSettings } from "@/lib/settings";
+import { useLocalData } from "@/components/useLocalData";
 
-export const dynamic = "force-dynamic";
-type SP = Promise<Record<string, string | string[] | undefined>>;
-const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const DATE = /^\\d{4}-\\d{2}-\\d{2}$/;
 
-export default async function SalesPage({ searchParams }: { searchParams: SP }) {
-  const sp = await searchParams;
-  const st = await getSettings();
-  const from = DATE.test(first(sp.from)) ? first(sp.from) : "";
-  const to = DATE.test(first(sp.to)) ? first(sp.to) : "";
-  const list = await listSales({ from: from || undefined, to: to || undefined });
+export default function SalesPage() {
+  return <Suspense fallback={<p className="py-8 text-center text-sm text-slate-500">Loading sales…</p>}><SalesContent /></Suspense>;
+}
+
+function SalesContent() {
+  const params = useSearchParams();
+  const key = params.toString();
+  const rawFrom = params.get("from") ?? "";
+  const rawTo = params.get("to") ?? "";
+  const from = DATE.test(rawFrom) ? rawFrom : "";
+  const to = DATE.test(rawTo) ? rawTo : "";
+  const { data, error } = useLocalData(async () => {
+    const st = await getSettings();
+    const list = await listSales({ from: from || undefined, to: to || undefined });
+    return { st, list };
+  }, key);
+
+  if (!data) return error ? <p className="rounded-lg bg-red-50 p-4 text-sm text-red-700">{error}</p> : <p className="py-8 text-center text-sm text-slate-500">Loading sales…</p>;
+  const { st, list } = data;
   const m = (v: string) => fmtMoney(v, st.currencySymbol);
   const ok = list.filter((s) => s.status === "completed");
   const sum = (k: "total" | "cogs" | "refunds") => ok.reduce((a, s) => a + parseFixed(s[k], MONEY), 0n);
