@@ -1,23 +1,39 @@
+"use client";
+
+import { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
+import { useLocalData } from "@/components/useLocalData";
 import { Card, Empty, PageHeader, TableWrap, btnGhost, btnPrimary, inputCls, td, th } from "@/components/ui";
 import { REPORT_TYPES, defaultRange, runReport } from "@/lib/reports";
 import { getSettings } from "@/lib/settings";
 
-export const dynamic = "force-dynamic";
-type SP = Promise<Record<string, string | string[] | undefined>>;
-const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const DATE = /^\\d{4}-\\d{2}-\\d{2}$/;
 
-export default async function ReportsPage({ searchParams }: { searchParams: SP }) {
-  const sp = await searchParams;
-  const st = await getSettings();
-  const def = defaultRange(st);
-  const type = REPORT_TYPES.some((r) => r.id === first(sp.type)) ? first(sp.type) : "financial";
-  const meta = REPORT_TYPES.find((r) => r.id === type)!;
-  const from = DATE.test(first(sp.from)) ? first(sp.from) : def.from;
-  const to = DATE.test(first(sp.to)) ? first(sp.to) : def.to;
-  const group = ["day", "week", "month"].includes(first(sp.group)) ? first(sp.group) : "day";
-  const report = await runReport(type, { from, to, group }, st);
-  const qs = new URLSearchParams({ from, to, ...(type === "sales-periodic" ? { group } : {}) }).toString();
+export default function ReportsPage() {
+  return <Suspense fallback={<p className="py-8 text-center text-sm text-slate-500">Loading reports…</p>}><ReportsContent /></Suspense>;
+}
+
+function ReportsContent() {
+  const params = useSearchParams();
+  const key = params.toString();
+  const { data, error } = useLocalData(async () => {
+    const st = await getSettings();
+    const def = defaultRange(st);
+    const rawType = params.get("type") ?? "financial";
+    const type = REPORT_TYPES.some((r) => r.id === rawType) ? rawType : "financial";
+    const meta = REPORT_TYPES.find((r) => r.id === type)!;
+    const rawFrom = params.get("from") ?? "";
+    const rawTo = params.get("to") ?? "";
+    const from = DATE.test(rawFrom) ? rawFrom : def.from;
+    const to = DATE.test(rawTo) ? rawTo : def.to;
+    const rawGroup = params.get("group") ?? "day";
+    const group = ["day", "week", "month"].includes(rawGroup) ? rawGroup : "day";
+    const report = await runReport(type, { from, to, group }, st);
+    return { st, type, meta, from, to, group, report };
+  }, key);
+  if (!data) return error ? <p className="rounded-lg bg-red-50 p-4 text-sm text-red-700">{error}</p> : <p className="py-8 text-center text-sm text-slate-500">Loading reports…</p>;
+  const { st, type, meta, from, to, group, report } = data;
+  const qs = new URLSearchParams({ type, from, to, ...(type === "sales-periodic" ? { group } : {}) }).toString();
   const groups = [...new Set(REPORT_TYPES.map((r) => r.group))];
 
   return (
