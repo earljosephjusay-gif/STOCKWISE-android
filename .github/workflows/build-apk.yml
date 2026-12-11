@@ -14,7 +14,7 @@ on:
       - ".github/workflows/build-apk.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-apk:
@@ -62,3 +62,18 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish APK to the stable GitHub testing release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: testing
+          name: STOCKWISE - Latest Testing APK
+          body: |
+            Installable STOCKWISE Android test build.
+
+            This is a debug build intended for testing. Back up important test data before replacing an older build.
+          prerelease: true
+          make_latest: false
+          files: android/app/build/outputs/apk/debug/app-debug.apk
+          fail_on_unmatched_files: true
+          overwrite_files: true
