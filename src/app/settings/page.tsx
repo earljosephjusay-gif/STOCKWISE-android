@@ -1,3 +1,6 @@
+"use client";
+
+import { useLocalData } from "@/components/useLocalData";
 import { BackupRestore, CategoryManager, SettingsForm, UnitManager } from "@/components/SettingsClients";
 import { Card, PageHeader, btnGhost } from "@/components/ui";
 import { SCHEMA_VERSION } from "@/db/schema";
@@ -5,10 +8,14 @@ import { REPORT_TYPES } from "@/lib/reports";
 import { appCounts, listCategories, listPackagingUnits } from "@/lib/queries";
 import { getSettings } from "@/lib/settings";
 
-export const dynamic = "force-dynamic";
+export default function SettingsPage() {
+  const { data, error } = useLocalData(async () => {
+    const [st, cats, packaging, counts] = await Promise.all([getSettings(), listCategories(), listPackagingUnits(), appCounts()]);
+    return { st, cats, packaging, counts };
+  }, "settings");
+  if (!data) return error ? <p className="rounded-lg bg-red-50 p-4 text-sm text-red-700">{error}</p> : <p className="py-8 text-center text-sm text-slate-500">Loading settings…</p>;
+  const { st, cats, packaging, counts } = data;
 
-export default async function SettingsPage() {
-  const [st, cats, packaging, counts] = await Promise.all([getSettings(), listCategories(), listPackagingUnits(), appCounts()]);
   return (
     <>
       <PageHeader title="Settings & data" subtitle="Business details, categories, units, backups and exports." />
