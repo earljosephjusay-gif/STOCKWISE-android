@@ -1,5 +1,5 @@
 import { and, eq, ne, sql } from "drizzle-orm";
-import { db } from "@/db";
+import { getOfflineDatabase } from "@/db/offline";
 import * as s from "@/db/schema";
 import { AppError } from "./errors";
 import { QTY, parseFixed, formatFixed, toBase } from "./fixed";
@@ -27,6 +27,7 @@ export type ProductInput = {
 };
 
 async function buildProductValues(input: ProductInput, existingId?: number) {
+  const { db } = await getOfflineDatabase();
   await ensureSeed();
   const pk = await db.select({ code: s.packagingUnits.code }).from(s.packagingUnits);
   const packaging = new Set(pk.map((r) => r.code));
