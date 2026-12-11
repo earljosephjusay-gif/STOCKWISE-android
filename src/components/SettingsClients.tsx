@@ -78,7 +78,6 @@ export function CategoryManager({ categories }: { categories: { id: number; name
   const [edit, setEdit] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const router = useRouter();
   const go = (fn: () => Promise<{ ok: boolean; error?: string }>) =>
     start(async () => {
       setError(null);
@@ -87,7 +86,7 @@ export function CategoryManager({ categories }: { categories: { id: number; name
       else {
         setEditing(null);
         setName("");
-        router.refresh();
+        window.location.reload();
       }
     });
   return (
@@ -149,7 +148,6 @@ export function UnitManager({ packaging }: { packaging: { code: string; label: s
   const [label, setLabel] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const router = useRouter();
   const go = (fn: () => Promise<{ ok: boolean; error?: string }>) =>
     start(async () => {
       setError(null);
@@ -158,7 +156,7 @@ export function UnitManager({ packaging }: { packaging: { code: string; label: s
       else {
         setCode("");
         setLabel("");
-        router.refresh();
+        window.location.reload();
       }
     });
   return (
@@ -200,7 +198,6 @@ export function SupplierManager({ suppliers }: { suppliers: { id: number; name: 
   const [f, setF] = useState(blank);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const router = useRouter();
   const save = (data: typeof blank) =>
     start(async () => {
       setError(null);
@@ -208,7 +205,7 @@ export function SupplierManager({ suppliers }: { suppliers: { id: number; name: 
       if (!r.ok) setError(r.error);
       else {
         setF(blank);
-        router.refresh();
+        window.location.reload();
       }
     });
   return (
@@ -267,7 +264,6 @@ export function BackupRestore() {
   const [busy, setBusy] = useState(false);
   const [downloadBusy, setDownloadBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  const router = useRouter();
 
   async function downloadBackup() {
     setDownloadBusy(true);
@@ -308,7 +304,7 @@ export function BackupRestore() {
       setFile(null);
       setTyped("");
       if (input.current) input.current.value = "";
-      router.refresh();
+      window.location.reload();
     } catch (e) {
       setMsg({ ok: false, text: (e as Error).message });
     } finally {
