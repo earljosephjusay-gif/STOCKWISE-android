@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { getSettings } from "@/lib/settings";
 
 const ICONS: Record<string, string> = {
   dashboard: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
@@ -54,9 +55,15 @@ export function Logo({ light = false }: { light?: boolean }) {
   );
 }
 
-export default function Shell({ businessName, children }: { businessName: string; children: ReactNode }) {
+export default function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
+  const [businessName, setBusinessName] = useState("My Grocery Store");
+  useEffect(() => {
+    let active = true;
+    getSettings().then((settings) => { if (active) setBusinessName(settings.businessName); }).catch(() => undefined);
+    return () => { active = false; };
+  }, []);
   const active = (href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(href + "/"));
   const moreActive = !BOTTOM.some(active);
 
