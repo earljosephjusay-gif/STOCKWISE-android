@@ -1,7 +1,6 @@
-import { createHash, randomUUID } from "crypto";
 import { getTableColumns, getTableName, sql } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
-import { db } from "@/db";
+import { getOfflineDatabase } from "@/db/offline";
 import * as s from "@/db/schema";
 import { AppError } from "./errors";
 import { resetSeedFlag } from "./settings";
@@ -36,9 +35,14 @@ export type BackupFile = {
   data: Data;
 };
 
-const checksumOf = (data: Data) => createHash("sha256").update(JSON.stringify(data)).digest("hex");
+async function checksumOf(data: Data): Promise<string> {
+  const bytes = new TextEncoder().encode(JSON.stringify(data));
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest), (v) => v.toString(16).padStart(2, "0")).join("");
+}
 
 async function readAll(): Promise<Data> {
+  const { db } = await getOfflineDatabase();
   return db.transaction(
     async (tx) => {
       const data: Data = {};
@@ -56,7 +60,7 @@ async function readAll(): Promise<Data> {
 
 export async function exportBackup(): Promise<BackupFile> {
   const data = JSON.parse(JSON.stringify(await readAll())) as Data;
-  return { app: "STOCKWISE", schemaVersion: s.SCHEMA_VERSION, backupId: randomUUID(), exportedAt: new Date().toISOString(), checksum: checksumOf(data), data };
+  return { app: "STOCKWISE", schemaVersion: s.SCHEMA_VERSION, backupId: crypto.randomUUID(), exportedAt: new Date().toISOString(), checksum: await checksumOf(data), data };
 }
 
 export async function currentChecksum(): Promise<string> {
@@ -70,7 +74,7 @@ function migrateBackup(file: BackupFile): BackupFile {
 
 type ColInfo = { name: string; dataType: string; notNull: boolean; hasDefault: boolean };
 
-function validateBackup(raw: unknown): BackupFile {
+async function validateBackup(raw: unknown): Promise<BackupFile> {
   if (typeof raw !== "object" || raw === null) throw new AppError("This is not a STOCKWISE backup file");
   const f = raw as Partial<BackupFile>;
   if (f.app !== "STOCKWISE") throw new AppError("This file is not a STOCKWISE backup");
@@ -78,7 +82,7 @@ function validateBackup(raw: unknown): BackupFile {
   if (f.schemaVersion > s.SCHEMA_VERSION) throw new AppError(`This backup was created by a newer version of STOCKWISE (schema ${f.schemaVersion}). Update the app before restoring.`);
   if (f.schemaVersion < 1) throw new AppError("Backup schema version is not supported");
   if (typeof f.checksum !== "string" || typeof f.data !== "object" || f.data === null) throw new AppError("Backup file is incomplete");
-  if (checksumOf(f.data as Data) !== f.checksum) throw new AppError("Backup file is damaged or was modified (checksum mismatch). Nothing was restored.");
+  if ((await checksumOf(f.data as Data)) !== f.checksum) throw new AppError("Backup file is damaged or was modified (checksum mismatch). Nothing was restored.");
   const file = migrateBackup(f as BackupFile);
   for (const [key, table] of TABLES) {
     const rows = file.data[key];
@@ -109,10 +113,11 @@ function validateBackup(raw: unknown): BackupFile {
 export type RestoreResult = { counts: Record<string, number> };
 
 export async function restoreBackup(raw: unknown): Promise<RestoreResult> {
-  const file = validateBackup(raw);
+  const file = await validateBackup(raw);
   const now = await currentChecksum();
   if (now === file.checksum) throw new AppError("This backup is identical to the data already in STOCKWISE. Nothing to restore.");
   const counts: Record<string, number> = {};
+  const { db } = await getOfflineDatabase();
   try {
     await db.transaction(async (tx) => {
       const names = TABLES.map(([, t]) => `"${getTableName(t)}"`).join(", ");
