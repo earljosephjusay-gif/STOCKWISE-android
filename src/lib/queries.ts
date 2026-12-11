@@ -288,7 +288,7 @@ export async function getDashboard() {
   });
   const recent = await rows<{ kind: string; id: number; at: string; amount: string; status: string; href: string }>(sql`
     select * from (
-      (select 'Sale' as kind, id, ${iso("created_at")} as at, total::text as amount, status, '/sales/' || id as href from sales order by id desc limit 8)
+      (select 'Sale' as kind, id, ${iso("created_at")} as at, total::text as amount, status, '/sales/item?id=' || id as href from sales order by id desc limit 8)
       union all
       (select 'Purchase', id, ${iso("created_at")}, total::text, status, '/purchases/' || id from purchases order by id desc limit 8)
       union all
