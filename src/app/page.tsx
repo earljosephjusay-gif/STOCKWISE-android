@@ -1,13 +1,28 @@
+"use client";
+
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { Badge, Card, Empty, PageHeader, Stat, TableWrap, td, th } from "@/components/ui";
 import { fmtMoney, parseFixed, MONEY } from "@/lib/fixed";
 import { fmtDateTime, fmtDay } from "@/lib/format";
 import { getDashboard } from "@/lib/queries";
 
-export const dynamic = "force-dynamic";
+type DashboardData = Awaited<ReturnType<typeof getDashboard>>;
 
-export default async function Dashboard() {
-  const d = await getDashboard();
+export default function Dashboard() {
+  const [d, setD] = useState<DashboardData | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    getDashboard().then((data) => { if (active) setD(data); }).catch((err: unknown) => {
+      if (active) setError(err instanceof Error ? err.message : "Could not load the dashboard.");
+    });
+    return () => { active = false; };
+  }, []);
+
+  if (error) return <p className="rounded-lg bg-red-50 p-4 text-sm text-red-700">{error}</p>;
+  if (!d) return <p className="py-8 text-center text-sm text-slate-500">Loading STOCKWISE…</p>;
   const sym = d.settings.currencySymbol;
   const m = (v: string) => fmtMoney(v, sym);
   const { today, week, month } = d.summaries;
