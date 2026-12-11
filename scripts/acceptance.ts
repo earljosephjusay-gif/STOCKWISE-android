@@ -4,7 +4,9 @@
  *   DATABASE_URL=postgresql://.../stockwise_test npx tsx scripts/acceptance.ts
  */
 import { sql } from "drizzle-orm";
-import { db, pool } from "../src/db";
+import { closeOfflineDatabase, getOfflineDatabase } from "../src/db/offline";
+type TestDb = Awaited<ReturnType<typeof getOfflineDatabase>>["db"];
+let db: TestDb;
 import * as engine from "../src/lib/engine";
 import * as catalog from "../src/lib/catalog";
 import { exportBackup, restoreBackup } from "../src/lib/backup";
@@ -14,10 +16,6 @@ import { toCsv } from "../src/lib/csv";
 import { countSchema, parseInput, productSchema, saleSchema } from "../src/lib/validation";
 import { ensureSeed, resetSeedFlag, todayInTz } from "../src/lib/settings";
 
-if (!/stockwise_test/.test(process.env.DATABASE_URL ?? "")) {
-  console.error("Refusing to run: DATABASE_URL must point to a stockwise_test database");
-  process.exit(2);
-}
 
 let passed = 0;
 let failed = 0;
@@ -61,6 +59,8 @@ const base = {
 };
 
 async function main() {
+  process.env.NODE_ENV = "test";
+  db = (await getOfflineDatabase()).db;
   await db.execute(sql`truncate table settings, categories, packaging_units, suppliers, products, purchases, batches, purchase_items, sales, sale_items, batch_allocations, sale_returns, expenses, waste_records, stock_adjustments, inventory_movements restart identity cascade`);
   resetSeedFlag();
   await ensureSeed();
@@ -200,12 +200,12 @@ async function main() {
   check("new records get fresh IDs after restore (sequences reset)", again.id > 0);
 
   console.log(`\n${passed} passed, ${failed} failed`);
-  await pool.end();
-  process.exit(failed ? 1 : 0);
+  await closeOfflineDatabase();
+  process.exitCode = failed ? 1 : 0;
 }
 
 main().catch(async (e) => {
   console.error(e);
-  await pool.end();
-  process.exit(1);
+  await closeOfflineDatabase().catch(() => undefined);
+  process.exitCode = 1;
 });
