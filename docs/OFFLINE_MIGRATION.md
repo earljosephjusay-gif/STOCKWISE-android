@@ -67,7 +67,8 @@ This is a proposed architecture, not yet integrated or device-tested. IndexedDB 
 ## Known blockers in the current environment
 
 - Dependency installation from npm was attempted but this environment could not resolve `registry.npmjs.org` (`EAI_AGAIN`). New dependencies and a real production build cannot be verified here at present.
-- The supplied project archive is available locally, but it has not yet been committed file-by-file to this GitHub repository. The repository currently contains the migration README only.
+- The original ZIP is available in this conversation and has been inspected. The GitHub repository currently contains migration planning documentation and `.gitignore`, but not the application source tree.
+- The available GitHub connection can create and update text files, but does not provide a bulk source-archive upload or local Git push operation. The application source still needs to be transferred into the repository before GitHub Actions can build it.
 - No APK has been built or tested.
 
 ## Acceptance checklist
