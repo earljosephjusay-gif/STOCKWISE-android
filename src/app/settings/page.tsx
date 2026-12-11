@@ -1,10 +1,9 @@
 "use client";
 
 import { useLocalData } from "@/components/useLocalData";
-import { BackupRestore, CategoryManager, SettingsForm, UnitManager } from "@/components/SettingsClients";
-import { Card, PageHeader, btnGhost } from "@/components/ui";
+import { BackupRestore, CategoryManager, ReportExports, SettingsForm, UnitManager } from "@/components/SettingsClients";
+import { Card, PageHeader } from "@/components/ui";
 import { SCHEMA_VERSION } from "@/db/schema";
-import { REPORT_TYPES } from "@/lib/reports";
 import { appCounts, listCategories, listPackagingUnits } from "@/lib/queries";
 import { getSettings } from "@/lib/settings";
 
@@ -34,13 +33,7 @@ export default function SettingsPage() {
         </Card>
         <Card title="Export reports (CSV)">
           <p className="mb-3 text-sm text-slate-600">CSV files open in Excel or Google Sheets. They are reports, not backups. Cells that could be read as spreadsheet formulas are neutralised.</p>
-          <div className="flex flex-wrap gap-2">
-            {REPORT_TYPES.map((r) => (
-              <a key={r.id} href={`/api/export/${r.id}`} className={btnGhost}>
-                {r.label}
-              </a>
-            ))}
-          </div>
+          <ReportExports />
         </Card>
         <Card title="About STOCKWISE">
           <dl className="grid gap-x-6 gap-y-1 text-sm text-slate-700 sm:grid-cols-2">
