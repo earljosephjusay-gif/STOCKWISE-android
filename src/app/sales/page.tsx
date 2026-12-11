@@ -62,7 +62,7 @@ function SalesContent() {
                 {list.map((s) => (
                   <tr key={s.id} className="hover:bg-slate-50">
                     <td className={td}>
-                      <Link className="font-medium text-emerald-800 hover:underline" href={`/sales/${s.id}`}>
+                      <Link className="font-medium text-emerald-800 hover:underline" href={`/sales/item?id=${s.id}`}>
                         #{s.id}
                       </Link>
                     </td>
