@@ -1,6 +1,5 @@
 import { and, asc, eq, gt, gte, inArray, sql } from "drizzle-orm";
-import { randomUUID } from "crypto";
-import { db } from "@/db";
+import { getOfflineDatabase } from "@/db/offline";
 import * as s from "@/db/schema";
 import { AppError, type Shortage } from "./errors";
 import {
@@ -33,7 +32,8 @@ import { unitFactor } from "./units";
  *  - Costing = weighted average cost (per base unit). FEFO only decides WHICH BATCH is reduced.
  */
 
-export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+type OfflineDb = Awaited<ReturnType<typeof getOfflineDatabase>>["db"];
+export type Tx = Parameters<Parameters<OfflineDb["transaction"]>[0]>[0];
 export type Product = typeof s.products.$inferSelect;
 
 const f3 = (v: string) => parseFixed(v, QTY);
@@ -207,6 +207,7 @@ export type PurchaseInput = {
 };
 
 export async function createPurchase(input: PurchaseInput): Promise<{ id: number; total: string }> {
+  const { db } = await getOfflineDatabase();
   return db.transaction(async (tx) => {
     if (input.supplierId) {
       const sup = await tx.select().from(s.suppliers).where(eq(s.suppliers.id, input.supplierId));
@@ -288,6 +289,7 @@ export async function createPurchase(input: PurchaseInput): Promise<{ id: number
 
 /** Reverses a purchase (traceable correction). Refused if its stock has already been used. */
 export async function voidPurchase(id: number, reason: string): Promise<void> {
+  const { db } = await getOfflineDatabase();
   await db.transaction(async (tx) => {
     const [pu] = await tx.select().from(s.purchases).where(eq(s.purchases.id, id)).for("update");
     if (!pu) throw new AppError("Purchase not found");
@@ -322,6 +324,7 @@ export type SaleInput = {
 
 export async function createSale(input: SaleInput): Promise<{ id: number; total: string; cogs: string }> {
   const today = await businessToday();
+  const { db } = await getOfflineDatabase();
   return db.transaction(async (tx) => {
     const prods = await lockProducts(tx, input.lines.map((l) => l.productId));
     const prepared = input.lines.map((l) => {
@@ -380,6 +383,7 @@ export async function createSale(input: SaleInput): Promise<{ id: number; total:
 
 /** Reverses a completed sale and restores stock to the batches it came from. */
 export async function voidSale(id: number, reason: string): Promise<void> {
+  const { db } = await getOfflineDatabase();
   await db.transaction(async (tx) => {
     const [sale] = await tx.select().from(s.sales).where(eq(s.sales.id, id)).for("update");
     if (!sale) throw new AppError("Sale not found");
@@ -408,6 +412,7 @@ export async function voidSale(id: number, reason: string): Promise<void> {
 export type ReturnInput = { saleItemId: number; qty: string; unit: string; resalable: boolean; reason: string; returnDate: string };
 
 export async function createReturn(input: ReturnInput): Promise<{ id: number; refund: string }> {
+  const { db } = await getOfflineDatabase();
   return db.transaction(async (tx) => {
     const [item] = await tx.select().from(s.saleItems).where(eq(s.saleItems.id, input.saleItemId)).for("update");
     if (!item) throw new AppError("Sale line not found");
@@ -490,6 +495,7 @@ export type WasteInput = {
 
 export async function recordWaste(input: WasteInput): Promise<{ ids: number[]; cost: string }> {
   const today = await businessToday();
+  const { db } = await getOfflineDatabase();
   return db.transaction(async (tx) => {
     const prods = await lockProducts(tx, [input.productId]);
     const p = prods.get(input.productId)!;
@@ -527,6 +533,7 @@ export async function recordWaste(input: WasteInput): Promise<{ ids: number[]; c
 }
 
 export async function voidWaste(id: number, reason: string): Promise<void> {
+  const { db } = await getOfflineDatabase();
   await db.transaction(async (tx) => {
     const [w] = await tx.select().from(s.wasteRecords).where(eq(s.wasteRecords.id, id)).for("update");
     if (!w) throw new AppError("Waste record not found");
@@ -551,11 +558,12 @@ export type CountInput = {
 
 export async function applyStockCount(input: CountInput): Promise<{ adjusted: number; unchanged: number; groupRef: string }> {
   const today = await businessToday();
+  const { db } = await getOfflineDatabase();
   return db.transaction(async (tx) => {
     const ids = input.lines.map((l) => l.productId);
     if (new Set(ids).size !== ids.length) throw new AppError("A product appears more than once in the count");
     const prods = await lockProducts(tx, ids);
-    const groupRef = randomUUID();
+    const groupRef = crypto.randomUUID();
     let adjusted = 0;
     let unchanged = 0;
     for (const l of input.lines) {
@@ -588,6 +596,7 @@ export async function applyStockCount(input: CountInput): Promise<{ adjusted: nu
 // ---------------------------------------------------------------------------
 
 export async function createExpense(input: { category: string; amount: string; expenseDate: string; description: string; notes: string | null }) {
+  const { db } = await getOfflineDatabase();
   const [e] = await db
     .insert(s.expenses)
     .values({ category: input.category, amount: money(parseFixed(input.amount, MONEY)), expenseDate: input.expenseDate, description: input.description, notes: input.notes })
@@ -596,6 +605,7 @@ export async function createExpense(input: { category: string; amount: string; e
 }
 
 export async function voidExpense(id: number, reason: string): Promise<void> {
+  const { db } = await getOfflineDatabase();
   const r = await db
     .update(s.expenses)
     .set({ status: "voided", voidReason: reason, voidedAt: new Date() })
