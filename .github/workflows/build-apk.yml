@@ -9,6 +9,7 @@ on:
       - "capacitor.config.ts"
       - "next.config.ts"
       - "package.json"
+      - "src/**"
       - ".github/workflows/build-apk.yml"
 
 permissions:
