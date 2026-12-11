@@ -60,7 +60,7 @@ export default function ExpiryPage() {
                         return (
                           <tr key={b.id}>
                             <td className={td}>
-                              <Link className="text-emerald-800 hover:underline" href={`/inventory/${b.productId}`}>
+                              <Link className="text-emerald-800 hover:underline" href={`/inventory/item?id=${b.productId}`}>
                                 {b.product}
                               </Link>
                             </td>
