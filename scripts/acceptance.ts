@@ -59,7 +59,6 @@ const base = {
 };
 
 async function main() {
-  process.env.NODE_ENV = "test";
   db = (await getOfflineDatabase()).db;
   await db.execute(sql`truncate table settings, categories, packaging_units, suppliers, products, purchases, batches, purchase_items, sales, sale_items, batch_allocations, sale_returns, expenses, waste_records, stock_adjustments, inventory_movements restart identity cascade`);
   resetSeedFlag();
