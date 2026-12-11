@@ -1,27 +1,45 @@
+"use client";
+
 import Link from "next/link";
+import { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import Tabs, { PURCHASE_TABS } from "@/components/Tabs";
 import { Card, DateFilter, Empty, PageHeader, TableWrap, btnPrimary, inputCls, statusBadge, td, th } from "@/components/ui";
 import { fmtMoney, formatFixed, parseFixed, QTY, MONEY } from "@/lib/fixed";
 import { fmtDay, qtyDisplay } from "@/lib/format";
 import { listPurchases, listSuppliers, reorderSuggestions } from "@/lib/queries";
 import { getSettings, todayInTz } from "@/lib/settings";
+import { useLocalData } from "@/components/useLocalData";
 
-export const dynamic = "force-dynamic";
-type SP = Promise<Record<string, string | string[] | undefined>>;
-const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const DATE = /^\\d{4}-\\d{2}-\\d{2}$/;
 
-export default async function PurchasesPage({ searchParams }: { searchParams: SP }) {
-  const sp = await searchParams;
-  const st = await getSettings();
-  const today = todayInTz(st.timezone);
-  const from = DATE.test(first(sp.from)) ? first(sp.from) : "";
-  const to = DATE.test(first(sp.to)) ? first(sp.to) : "";
-  const supplierId = Number(first(sp.supplier)) || undefined;
-  const [list, suppliers, reorder] = await Promise.all([listPurchases({ from: from || undefined, to: to || undefined, supplierId }), listSuppliers(), reorderSuggestions(today)]);
+export default function PurchasesPage() {
+  return <Suspense fallback={<p className="py-8 text-center text-sm text-slate-500">Loading purchases…</p>}><PurchasesContent /></Suspense>;
+}
+
+function PurchasesContent() {
+  const params = useSearchParams();
+  const key = params.toString();
+  const rawFrom = params.get("from") ?? "";
+  const rawTo = params.get("to") ?? "";
+  const from = DATE.test(rawFrom) ? rawFrom : "";
+  const to = DATE.test(rawTo) ? rawTo : "";
+  const supplierId = Number(params.get("supplier")) || undefined;
+  const { data, error } = useLocalData(async () => {
+    const st = await getSettings();
+    const today = todayInTz(st.timezone);
+    const [list, suppliers, reorder] = await Promise.all([
+      listPurchases({ from: from || undefined, to: to || undefined, supplierId }),
+      listSuppliers(),
+      reorderSuggestions(today),
+    ]);
+    return { st, today, list, suppliers, reorder };
+  }, key);
+
+  if (!data) return error ? <p className="rounded-lg bg-red-50 p-4 text-sm text-red-700">{error}</p> : <p className="py-8 text-center text-sm text-slate-500">Loading purchases…</p>;
+  const { st, today, list, suppliers, reorder } = data;
   const m = (v: string) => fmtMoney(v, st.currencySymbol);
   const total = list.filter((x) => x.status === "confirmed").reduce((a, x) => a + parseFixed(x.total, MONEY), 0n);
-
   return (
     <>
       <PageHeader
