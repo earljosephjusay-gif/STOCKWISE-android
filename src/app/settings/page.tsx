@@ -48,7 +48,7 @@ export default function SettingsPage() {
             <dt className="font-medium">Costing method</dt>
             <dd>Weighted average cost (expiry rotation uses FEFO separately)</dd>
             <dt className="font-medium">Storage</dt>
-            <dd>All data is kept in your own PostgreSQL database. Nothing is sent to external services; no analytics or trackers.</dd>
+            <dd>All records are stored on this device. No login or automatic cloud sharing is required.</dd>
           </dl>
           <p className="mt-3 text-xs text-slate-500">
             Financial figures are estimates from the records entered here. STOCKWISE is not a certified accounting or tax system. There are no staff accounts: anyone who can open this application can use every function, so
