@@ -70,8 +70,8 @@ export default function ProductForm({
       if (!r.ok) setError(r.error);
       else if (productId) {
         setSaved(true);
-        router.refresh();
-      } else router.push(`/inventory/${(r as { id: number }).id}`);
+        window.location.reload();
+      } else router.push(`/inventory/item?id=${(r as { id: number }).id}`);
     });
   }
 
