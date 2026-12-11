@@ -28,3 +28,5 @@ jobs:
         run: npm run typecheck
       - name: Check lint
         run: npm run lint
+      - name: Build static app bundle
+        run: npm run build
