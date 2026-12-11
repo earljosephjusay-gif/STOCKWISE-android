@@ -1,3 +1,7 @@
+"use client";
+
+import { useSearchParams, Suspense } from "next/navigation";
+import { useLocalData } from "@/components/useLocalData";
 import { VoidButton } from "@/components/client";
 import { ExpenseForm } from "@/components/MiscForms";
 import { Badge, Card, DateFilter, Empty, PageHeader, TableWrap, td, th } from "@/components/ui";
@@ -6,23 +10,33 @@ import { fmtDay } from "@/lib/format";
 import { listExpenses } from "@/lib/queries";
 import { getSettings, todayInTz, monthStart } from "@/lib/settings";
 
-export const dynamic = "force-dynamic";
-type SP = Promise<Record<string, string | string[] | undefined>>;
-const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const DATE = /^\\d{4}-\\d{2}-\\d{2}$/;
 
-export default async function ExpensesPage({ searchParams }: { searchParams: SP }) {
-  const sp = await searchParams;
-  const st = await getSettings();
-  const today = todayInTz(st.timezone);
-  const from = DATE.test(first(sp.from)) ? first(sp.from) : monthStart(today);
-  const to = DATE.test(first(sp.to)) ? first(sp.to) : today;
-  const list = await listExpenses({ from, to });
+export default function ExpensesPage() {
+  return <Suspense fallback={<p className="py-8 text-center text-sm text-slate-500">Loading expenses…</p>}><ExpensesContent /></Suspense>;
+}
+
+function ExpensesContent() {
+  const params = useSearchParams();
+  const key = params.toString();
+  const { data, error } = useLocalData(async () => {
+    const st = await getSettings();
+    const today = todayInTz(st.timezone);
+    const rawFrom = params.get("from") ?? "";
+    const rawTo = params.get("to") ?? "";
+    const from = DATE.test(rawFrom) ? rawFrom : monthStart(today);
+    const to = DATE.test(rawTo) ? rawTo : today;
+    const list = await listExpenses({ from, to });
+    return { st, today, from, to, list };
+  }, key);
+  if (!data) return error ? <p className="rounded-lg bg-red-50 p-4 text-sm text-red-700">{error}</p> : <p className="py-8 text-center text-sm text-slate-500">Loading expenses…</p>;
+  const { st, today, from, to, list } = data;
   const m = (v: string | bigint) => fmtMoney(v, st.currencySymbol);
   const active = list.filter((e) => e.status === "active");
   const byCat = new Map<string, bigint>();
   for (const e of active) byCat.set(e.category, (byCat.get(e.category) ?? 0n) + parseFixed(e.amount, MONEY));
   const total = active.reduce((a, e) => a + parseFixed(e.amount, MONEY), 0n);
+
   return (
     <>
       <PageHeader title="Operating expenses" subtitle="Rent, utilities, transport and other running costs. Stock purchases are tracked under Purchases and are not counted here." />
