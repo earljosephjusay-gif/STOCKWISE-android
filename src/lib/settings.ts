@@ -1,4 +1,4 @@
-import { db } from "@/db";
+import { getOfflineDatabase } from "@/db/offline";
 import * as s from "@/db/schema";
 import { DEFAULT_PACKAGING } from "./units";
 
@@ -48,6 +48,7 @@ export function resetSeedFlag() {
 
 /** First-run seeding: default categories, packaging units and settings. Runs once per database. */
 export async function ensureSeed(): Promise<void> {
+  const { db } = await getOfflineDatabase();
   if (seeded) return;
   await db.transaction(async (tx) => {
     const flag = await tx
@@ -70,6 +71,7 @@ export async function ensureSeed(): Promise<void> {
 
 export async function getSettings(): Promise<AppSettings> {
   await ensureSeed();
+  const { db } = await getOfflineDatabase();
   const rows = await db.select().from(s.settings);
   const m: Record<string, string> = { ...DEFAULTS };
   for (const r of rows) m[r.key] = r.value;
