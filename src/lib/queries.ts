@@ -1,10 +1,11 @@
 import { sql, type SQL } from "drizzle-orm";
-import { db } from "@/db";
+import { getOfflineDatabase } from "@/db/offline";
 import { allowedUnits } from "./units";
 import { MONEY, QTY, parseFixed, formatFixed } from "./fixed";
 import { addDays, getSettings, monthStart, weekStart, todayInTz } from "./settings";
 
 export async function rows<T>(q: SQL): Promise<T[]> {
+  const { db } = await getOfflineDatabase();
   const r = await db.execute(q);
   return r.rows as T[];
 }
