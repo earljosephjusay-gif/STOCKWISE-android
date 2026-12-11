@@ -55,7 +55,7 @@ function PurchaseDetailContent() {
               {p.items.map((i) => (
                 <tr key={i.id}>
                   <td className={td}>
-                    <Link href={`/inventory/${i.productId}`} className="text-emerald-800 hover:underline">
+                    <Link href={`/inventory/item?id=${i.productId}`} className="text-emerald-800 hover:underline">
                       {i.product}
                     </Link>
                   </td>
