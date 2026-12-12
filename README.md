@@ -1,33 +1,56 @@
-# STOCKWISE — Offline Android Migration
+# STOCKWISE
 
-**Goal:** Prepare STOCKWISE as an installable Android application that works offline, with separate local business data on each device.
+**An Offline Inventory Management App for Small Grocery Stores**
 
-## Current project audit
+STOCKWISE is a mobile inventory management application developed as a school research project. It is intended to help small grocery stores keep track of their products, stock levels, purchases, sales, and other day-to-day inventory records.
 
-The uploaded source project is a Next.js 16 application using React 19, Drizzle ORM, and PostgreSQL.
+The app is designed to work without a constant internet connection. Each installed copy keeps its own records on that device.
 
-The current code has:
-- Grocery inventory, product variants, units, batches and expiry tracking.
-- Purchases, sales, returns, stock counts, waste and expenses.
-- Inventory movements, reports, backup/restore and a management guide.
-- PostgreSQL-backed server queries and Server Actions.
+## What the app can do
 
-It is **not yet an Android application**. The current repository is being prepared for the conversion; no APK is available yet.
+- Add and manage products, categories, units, and product variants.
+- Record incoming stock, purchases, and sales.
+- Monitor stock levels and low-stock items.
+- Track product batches and expiry dates.
+- Record returns, damaged or wasted goods, and stock adjustments.
+- Review inventory movements, expenses, and reports.
+- Back up and restore inventory data.
 
-## Offline conversion requirements
+The available features can be explored through the app's pages and guide.
 
-1. Remove the required remote `DATABASE_URL` dependency from the Android build.
-2. Move the database and inventory operations to the device.
-3. Give each installation its own local data store (no shared cloud inventory).
-4. Preserve the existing inventory rules, fixed-point calculations and transaction safety.
-5. Keep normal inventory, sales, purchases, expenses, reports and backup/restore usable without internet.
-6. Package the mobile build with Capacitor.
-7. Build a distributable APK through GitHub Actions.
+## Using STOCKWISE
 
-## Important status
+1. Download the latest Android test APK from the [Releases page](https://github.com/earljosephjusay-gif/STOCKWISE-android/releases/tag/testing).
+2. Install the APK on an Android device. Android may ask you to allow installation from the app used to open the file.
+3. Open STOCKWISE and enter your own sample inventory records.
+4. Use the backup option in the app to keep a copy of your data.
 
-Do not treat a successful Android build as proof that the app is offline-ready. The database, stock-changing operations, and core screens must also pass the acceptance tests in `docs/OFFLINE_MIGRATION.md`.
+Each device has its own local data. Records entered on one phone do not automatically appear on another phone.
 
-## Privacy
+## Testing notes
 
-This repository is private. Do not commit API keys, credentials, personal records, database files, backups, or real store data.
+This is a test build for checking the app on actual Android devices. Before using it for important records, test the main tasks and make a backup.
+
+Suggested checks:
+- Add, edit, and remove a sample product.
+- Record a purchase and a sale, then check the updated stock.
+- Close and reopen the app to check that records are still there.
+- Try the app with internet turned off.
+- Export a backup and restore it.
+- Install the app on another device and confirm that its records are separate.
+
+A successful APK build does not by itself confirm that every feature works correctly on every device. Testing results should be recorded as the app is checked.
+
+## Project information
+
+- **App name:** STOCKWISE
+- **Platform:** Android
+- **App ID:** `ph.edu.stockwise.app`
+- **Mobile packaging:** Capacitor
+- **Local data:** PGlite with browser-based local persistence
+- **Build:** GitHub Actions
+
+## Development
+
+The project source is maintained in this repository. The Android test APK is produced by the build workflow and published on the [testing release](https://github.com/earljosephjusay-gif/STOCKWISE-android/releases/tag/testing).
+
