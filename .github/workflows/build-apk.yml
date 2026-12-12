@@ -48,6 +48,11 @@ jobs:
       - name: Generate Android project
         run: npx cap add android
 
+      - name: Convert STOCKWISE SVG icon to Android asset PNG
+        run: |
+          npm install --no-save sharp
+          node -e "require('sharp')('assets/icon.svg').resize(1024,1024).png().toFile('assets/icon.png')"
+
       - name: Generate STOCKWISE Android launcher icons
         run: npx --yes @capacitor/assets@3.0.5 generate --android --assetPath assets --iconBackgroundColor "#081943" --iconBackgroundColorDark "#081943"
 
