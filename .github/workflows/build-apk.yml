@@ -48,6 +48,9 @@ jobs:
       - name: Generate Android project
         run: npx cap add android
 
+      - name: Generate STOCKWISE Android launcher icons
+        run: npx --yes @capacitor/assets@3.0.5 generate --android --assetPath assets --iconBackgroundColor "#081943" --iconBackgroundColorDark "#081943"
+
       - name: Copy app assets into Android project
         run: npx cap sync android
 
