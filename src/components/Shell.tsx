@@ -42,14 +42,12 @@ function Icon({ name, className = "h-5 w-5" }: { name: string; className?: strin
 export function Logo({ light = false }: { light?: boolean }) {
   return (
     <div className="flex items-center gap-2.5">
-      <svg viewBox="0 0 32 32" className="h-9 w-9" aria-hidden>
-        <rect width="32" height="32" rx="8" fill="#047857" />
-        <path d="M8 12l8-4 8 4v8l-8 4-8-4z" fill="none" stroke="#fff" strokeWidth="2" strokeLinejoin="round" />
-        <path d="M8 12l8 4 8-4M16 16v8" fill="none" stroke="#6ee7b7" strokeWidth="2" strokeLinejoin="round" />
-      </svg>
+      <img src="/stockwise-icon.svg" alt="" className="h-9 w-9 rounded-lg" />
       <div className="leading-tight">
-        <div className={`text-base font-extrabold tracking-wide ${light ? "text-white" : "text-slate-900"}`}>STOCKWISE</div>
-        <div className={`text-[11px] ${light ? "text-emerald-200" : "text-slate-500"}`}>Smarter Stock. Better Decisions.</div>
+        <div className="text-base font-extrabold tracking-wide">
+          <span className={light ? "text-white" : "text-slate-900"}>STOCK</span><span className="text-blue-500">WISE</span>
+        </div>
+        <div className={`text-[10px] font-semibold tracking-[0.12em] ${light ? "text-blue-200" : "text-slate-500"}`}>TRACK • MANAGE • GROW</div>
       </div>
     </div>
   );
