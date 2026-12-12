@@ -1,18 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#10285F"/><stop offset="1" stop-color="#06143B"/></linearGradient>
-    <linearGradient id="arrow" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#159BFF"/><stop offset="1" stop-color="#66B9FF"/></linearGradient>
-    <linearGradient id="boxSide" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#DCE7FA"/></linearGradient>
-  </defs>
-  <rect width="1024" height="1024" rx="220" fill="url(#bg)"/>
-  <path d="M90 740 Q280 570 440 700 T930 600" fill="none" stroke="#1D3A83" stroke-width="18" opacity=".35"/>
-  <path d="M160 450 L330 355 L455 405 L690 205" fill="none" stroke="url(#arrow)" stroke-width="58" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M660 205 L805 155 L780 305 Z" fill="#55AEFF"/>
-  <path d="M180 245 L199 294 L248 313 L199 332 L180 381 L161 332 L112 313 L161 294 Z" fill="#FFFFFF"/>
-  <path d="M242 520 L512 650 L782 520 L512 377 Z" fill="#F9FBFF" stroke="#06143B" stroke-width="28" stroke-linejoin="round"/>
-  <path d="M242 520 L512 650 L512 875 L242 745 Z" fill="#FFFFFF" stroke="#06143B" stroke-width="28" stroke-linejoin="round"/>
-  <path d="M512 650 L782 520 L782 745 L512 875 Z" fill="url(#boxSide)" stroke="#06143B" stroke-width="28" stroke-linejoin="round"/>
-  <path d="M242 520 L512 650 L782 520" fill="none" stroke="#06143B" stroke-width="28" stroke-linejoin="round"/>
-  <path d="M512 650 V875" fill="none" stroke="#06143B" stroke-width="24"/>
-  <path d="M650 710 V790 M690 690 V770 M730 670 V750" stroke="#10285F" stroke-width="22" stroke-linecap="round"/>
+<rect width="1024" height="1024" rx="220" fill="#071A49"/>
+<path d="M205 490 420 365 570 465 815 240" fill="none" stroke="#269CFF" stroke-width="82" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M730 235 850 205 830 330" fill="none" stroke="#269CFF" stroke-width="72" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M205 590 512 440 819 590 512 740Z" fill="#FFFFFF"/>
+<path d="M205 590 512 740V890L205 740Z" fill="#FFFFFF"/>
+<path d="M819 590 512 740V890L819 740Z" fill="#DCE8FF"/>
+<path d="M512 740V890" stroke="#071A49" stroke-width="24"/>
 </svg>
