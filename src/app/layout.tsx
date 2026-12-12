@@ -7,9 +7,10 @@ export const metadata: Metadata = {
   title: { default: "STOCKWISE — Smarter Stock. Better Decisions.", template: "%s · STOCKWISE" },
   description: "Inventory and basic business management for grocery stores.",
   applicationName: "STOCKWISE",
+  icons: { icon: "/stockwise-icon.svg" },
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#047857" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#10285F" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
