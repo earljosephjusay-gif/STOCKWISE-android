@@ -33,12 +33,12 @@ The scripts invoke `assembleDebug`, test ZIP integrity, verify the APK signature
 - `dist/STOCKWISE-Grocery-Next.apk`
 - `dist/STOCKWISE-Beverage-Next.apk`
 
-Install separately using `adb install -r dist/<filename>.apk` on Android 8+ (API 26 or higher) **with updated Android System WebView 111+**. Build scripts output debug-signed packages for QA only. Do not publish those. For distribution use each Android project's signed release build in Android Studio with protected signing keys, unique version codes for upgrades, and an approved target API. Back up before changing signatures or uninstalling: uninstalling clears the local database. If an existing installation has the same application ID, never replace or uninstall it without confirming compatibility and exporting its data.
+Install separately using `adb install -r dist/<filename>.apk` on Android 8+ (API 26 or higher) **with updated Android System WebView 111+**. Build scripts output debug-signed packages for QA only. Do not publish those. For owner-controlled direct APK distribution, follow the [release guide](documentation/release.md). Release builds use a private keystore supplied through GitHub Actions secrets; never commit the keystore or passwords. Keep the same signing key for every update and increment versionCode for each release. Back up before changing signatures or uninstalling: uninstalling clears the local database.
 
-`.github/workflows/android-build.yml` runs four independent non-fail-fast jobs after upload, each with its own APK artifact. Upload the contents of this folder, including hidden files. This archive is prepared as a repository root; upload it as the contents of the repository, including hidden files.
+`.github/workflows/android-build.yml` runs four independent non-fail-fast debug QA build jobs for `astra-four-apps-final`, each with its own APK artifact. `.github/workflows/direct-apk-release.yml` is a separate tag-triggered workflow for signed direct-distribution APKs; it creates a draft GitHub release and never publishes it automatically.
 
 ## Try locally without Android
 
 Run `node scripts/preview.mjs` from here and visit http://127.0.0.1:4080. Use the edition selector to inspect the four editions in the preview. The preview starts with no demo products or transactions. Settings → Reset workspace clears records for the current edition only. Android bundles the assets and stores records in its own app-private SQLite database. No remote database is used.
 
-Read [operating guide](documentation/operations.md), [architecture and security](documentation/architecture.md), [branding](documentation/branding.md), and [tests and outstanding release checks](documentation/testing.md).
+Read the [operating guide](documentation/operations.md), [architecture and security](documentation/architecture.md), [branding](documentation/branding.md), [QA status](documentation/testing.md), and [direct APK release guide](documentation/release.md).
