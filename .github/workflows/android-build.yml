@@ -65,7 +65,6 @@ jobs:
       - name: Install Android platform and build tools
         shell: bash
         run: |
-          yes | sdkmanager --sdk_root="$ANDROID_HOME" --licenses >/dev/null
           sdkmanager --sdk_root="$ANDROID_HOME" \
             "platform-tools" \
             "platforms;android-35" \
