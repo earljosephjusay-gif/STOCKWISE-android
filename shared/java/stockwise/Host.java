@@ -5,6 +5,12 @@ import android.content.Intent;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.webkit.*;
+import android.view.Gravity;
+import android.widget.LinearLayout;
+import android.widget.ImageView;
+import android.widget.TextView;
+import android.graphics.Color;
+import android.graphics.Typeface;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.Executors;
@@ -26,10 +32,12 @@ public class Host extends Activity {
    db.execSQL("INSERT INTO meta VALUES(1,0)");db.setVersion(1);db.setTransactionSuccessful();
   }finally{db.endTransaction();}}
   if(db.getVersion()!=1)throw new IllegalStateException("Unsupported database");
-  view=new WebView(this);setContentView(view);
+  view=new WebView(this);
+  showSplash();
   view.setOnApplyWindowInsetsListener((v,i)->{v.setPadding(i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop(),i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom());return i.consumeSystemWindowInsets();});
   WebSettings config=view.getSettings();config.setAllowContentAccess(false);config.setAllowFileAccess(false);config.setBlockNetworkLoads(true);config.setJavaScriptEnabled(true);
   view.setWebViewClient(new WebViewClient(){
+   @Override public void onPageFinished(WebView v,String url){setContentView(view);}
    @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest req){return true;}
    @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest req){
     String u=req.getUrl().toString();if(u.startsWith(ROOT))try{
@@ -40,6 +48,24 @@ public class Host extends Activity {
     }catch(IOException ignored){}return new WebResourceResponse("text/plain","UTF-8",null);
    }
   });view.addJavascriptInterface(new Bridge(),"Native");view.loadUrl(ROOT+"index.html");
+ }
+ private void showSplash(){
+  int bgId=getResources().getIdentifier("launcher_background","color",getPackageName());
+  int iconId=getResources().getIdentifier("launcher_foreground","drawable",getPackageName());
+  int bg=bgId==0?Color.rgb(18,61,53):getResources().getColor(bgId);
+  LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);
+  root.setGravity(Gravity.CENTER);root.setBackgroundColor(bg);
+  ImageView logo=new ImageView(this);
+  if(iconId!=0)logo.setImageResource(iconId);
+  LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(144,144);
+  root.addView(logo,lp);
+  TextView wordmark=new TextView(this);wordmark.setText("STOCKWISE");
+  wordmark.setTextColor(Color.WHITE);wordmark.setTextSize(24);
+  wordmark.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));
+  wordmark.setLetterSpacing(0.12f);wordmark.setGravity(Gravity.CENTER);
+  LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(-2,-2);
+  tp.topMargin=18;root.addView(wordmark,tp);
+  setContentView(root);
  }
  private long revision(){try(Cursor c=db.rawQuery("SELECT rev FROM meta",null)){c.moveToFirst();return c.getLong(0);}}
  public class Bridge {
