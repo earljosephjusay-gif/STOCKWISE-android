@@ -1,0 +1,124 @@
+name: Import Astra source and build four APKs
+
+on:
+  push:
+    branches: [astra-four-apps]
+    paths:
+      - 'upload-chunks/READY.txt'
+
+permissions:
+  contents: write
+
+jobs:
+  import-and-build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out Astra branch
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Reassemble and safely extract source archive
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import base64
+          import shutil
+          import tarfile
+          from pathlib import Path, PurePosixPath
+
+          repo = Path.cwd()
+          chunk_dir = repo / 'upload-chunks'
+          parts = sorted(chunk_dir.glob('part-*.txt'))
+          if len(parts) != 7:
+              raise SystemExit(f'Expected 7 source chunks, found {len(parts)}')
+          encoded = ''.join(p.read_text().strip() for p in parts)
+          archive_bytes = base64.b64decode(encoded, validate=True)
+          archive = Path('/tmp/stockwise-astra-source.tar.xz')
+          archive.write_bytes(archive_bytes)
+
+          temp = Path('/tmp/stockwise-astra-import')
+          if temp.exists():
+              shutil.rmtree(temp)
+          temp.mkdir(parents=True)
+          with tarfile.open(archive, 'r:xz') as tf:
+              safe_members = []
+              for member in tf.getmembers():
+                  path = PurePosixPath(member.name)
+                  if path.is_absolute() or '..' in path.parts:
+                      raise SystemExit(f'Unsafe archive path: {member.name}')
+                  if member.issym() or member.islnk() or not (member.isfile() or member.isdir()):
+                      raise SystemExit(f'Unsupported archive entry: {member.name}')
+                  if path.parts and path.parts[0] == 'STOCKWISE':
+                      safe_members.append(member)
+              tf.extractall(temp, members=safe_members, filter='data')
+
+          root = temp / 'STOCKWISE'
+          required = {'apps', 'shared', 'scripts', 'tests', 'README.md', '.github'}
+          missing = sorted(name for name in required if not (root / name).exists())
+          expected_apps = {'grocery-classic', 'beverage-classic', 'grocery-next', 'beverage-next'}
+          actual_apps = {p.name for p in (root / 'apps').iterdir() if p.is_dir()} if (root / 'apps').is_dir() else set()
+          if missing or not expected_apps.issubset(actual_apps):
+              raise SystemExit(f'Archive structure invalid. Missing: {missing}; apps: {sorted(actual_apps)}')
+
+          # Replace the inherited project snapshot on this branch with the cleaned Astra repository.
+          for child in list(repo.iterdir()):
+              if child.name == '.git':
+                  continue
+              if child.is_dir():
+                  shutil.rmtree(child)
+              else:
+                  child.unlink()
+          for source in root.iterdir():
+              destination = repo / source.name
+              if source.is_dir():
+                  shutil.copytree(source, destination, dirs_exist_ok=True)
+              else:
+                  shutil.copy2(source, destination)
+          print('Imported four independent STOCKWISE applications into the repository root.')
+          PY
+
+      - name: Commit imported source to Astra branch
+        shell: bash
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -m 'Import cleaned Astra four-app source'
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Validate application logic and project structure
+        run: bash scripts/validate-all
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0' 'platform-tools'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Build all four independent APKs
+        run: bash scripts/build-all
+
+      - name: Upload every APK that was successfully built
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: STOCKWISE-Astra-APKs
+          path: dist/*.apk
+          if-no-files-found: warn
