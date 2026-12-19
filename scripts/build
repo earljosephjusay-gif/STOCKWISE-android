@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+slug=${1:?Specify an application directory name}
+case "$slug" in
+ grocery-classic) id=ph.edu.stockwise.app;;
+ beverage-classic) id=ph.edu.stockwise.beverage;;
+ grocery-next) id=ph.edu.stockwise.grocery.next;;
+ beverage-next) id=ph.edu.stockwise.beverage.next;;
+ *) echo 'Unknown edition' >&2; exit 2;;
+esac
+for tool in java javac gradle unzip; do command -v "$tool" >/dev/null || { echo "$slug: missing $tool" >&2; exit 1; }; done
+sdk=${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Set ANDROID_HOME}}
+tools="$sdk/build-tools/35.0.0"
+proj="apps/$slug/android"
+gradle --no-daemon -p "$proj" clean assembleDebug
+shopt -s nullglob
+files=("$proj"/build/outputs/apk/debug/*.apk)
+[[ ${#files[@]} == 1 && -s ${files[0]} ]]
+apk=${files[0]}
+unzip -tq "$apk"
+"$tools/apksigner" verify "$apk"
+badging=$("$tools/aapt" dump badging "$apk")
+[[ $badging == *"package: name='$id'"* ]]
+for f in entry.mjs index.html ledger.mjs shell.mjs workspace.mjs brand.svg; do unzip -p "$apk" "assets/$f" >/dev/null; done
+mkdir -p dist
+IFS=- read -r a b <<<"$slug"
+out="dist/STOCKWISE-${a^}-${b^}.apk"
+cp "$apk" "$out"
+echo "Verified $out ($id)"

@@ -1,37 +1,15 @@
-# Node / Next.js
-node_modules/
-.next/
-out/
-dist/
+.gradle/
 build/
-coverage/
-
-# Local environment and secrets
-.env
-.env.*
-!.env.example
-
-# Logs / caches
-*.log
-npm-debug.log*
-.DS_Store
-Thumbs.db
-
-# Local databases and backups (never commit store records)
-*.db
-*.sqlite
-*.sqlite3
-*.dump
-*.backup
-*.bak
-
-# Android / Gradle generated files
-android/.gradle/
-android/**/build/
-android/local.properties
+dist/
+node_modules/
+.idea/
+*.iml
+local.properties
+*.jks
+*.keystore
 *.apk
 *.aab
-
-# Editors
-.vscode/
-.idea/
+.env*
+.DS_Store
+*.log
+*.zip

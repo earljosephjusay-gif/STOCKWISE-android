@@ -1,33 +1,44 @@
-# STOCKWISE — Offline Android Migration
+# STOCKWISE · four offline Android applications
 
-**Goal:** Prepare STOCKWISE as an installable Android application that works offline, with separate local business data on each device.
+Four separately buildable Android projects. No sign-in, cloud service, online API, analytics, or runtime npm dependencies. All fresh installations and the browser preview start with empty, independent stores. Each app uses its own local Android SQLite database or browser IndexedDB database. The browser preview is for evaluation, not a production Android database. Its edition selector is preview-only; the four Android applications are separate installs with no in-app application switcher.
 
-## Current project audit
+|Project|Application ID|Home workflow|
+|---|---|---|
+|[Grocery Classic](apps/grocery-classic)|`ph.edu.stockwise.app`|Stock overview, lots, quick receiving and sales|
+|[Beverage Classic](apps/beverage-classic)|`ph.edu.stockwise.beverage`|Ingredient alerts and recipe-first sale entry|
+|[Grocery Next](apps/grocery-next)|`ph.edu.stockwise.grocery.next`|Register, cart and atomic multi-item stocktake|
+|[Beverage Next](apps/beverage-next)|`ph.edu.stockwise.beverage.next`|Drink register, customization and run planning|
 
-The uploaded source project is a Next.js 16 application using React 19, Drizzle ORM, and PostgreSQL.
+The application logic is a new implementation, not a migration of the previous inventory database. The launcher and in-app marks use the original icon from the existing STOCKWISE repository as their shared identity, with subtle per-app color variations. No legacy data migration is claimed.
 
-The current code has:
-- Grocery inventory, product variants, units, batches and expiry tracking.
-- Purchases, sales, returns, stock counts, waste and expenses.
-- Inventory movements, reports, backup/restore and a management guide.
-- PostgreSQL-backed server queries and Server Actions.
+## Build and install
 
-It is **not yet an Android application**. The current repository is being prepared for the conversion; no APK is available yet.
+From this directory use Linux, Bash 5, Node 22.x (tests), JDK 17, Gradle 8.11.1 on PATH, Android command line tools, `unzip`, AGP 8.9.2, API 35, Build Tools 35.0.0. Set JAVA_HOME and ANDROID_HOME. Accept the SDK licenses. Fetching the SDK and Gradle plugins initially requires network access. Runtime does not. No wrapper binary or JS package install is required for a build.
 
-## Offline conversion requirements
+```sh
+sdkmanager 'platforms;android-35' 'build-tools;35.0.0' 'platform-tools'
+bash scripts/validate-all
+bash scripts/build grocery-classic
+bash scripts/build beverage-classic
+bash scripts/build grocery-next
+bash scripts/build beverage-next
+# or all four, reporting individual failures:
+bash scripts/build-all
+```
 
-1. Remove the required remote `DATABASE_URL` dependency from the Android build.
-2. Move the database and inventory operations to the device.
-3. Give each installation its own local data store (no shared cloud inventory).
-4. Preserve the existing inventory rules, fixed-point calculations and transaction safety.
-5. Keep normal inventory, sales, purchases, expenses, reports and backup/restore usable without internet.
-6. Package the mobile build with Capacitor.
-7. Build a distributable APK through GitHub Actions.
+The scripts invoke `assembleDebug`, test ZIP integrity, verify the APK signature, assert the manifest ID and check bundled assets. Expected files (not shipped here):
 
-## Important status
+- `dist/STOCKWISE-Grocery-Classic.apk`
+- `dist/STOCKWISE-Beverage-Classic.apk`
+- `dist/STOCKWISE-Grocery-Next.apk`
+- `dist/STOCKWISE-Beverage-Next.apk`
 
-Do not treat a successful Android build as proof that the app is offline-ready. The database, stock-changing operations, and core screens must also pass the acceptance tests in `docs/OFFLINE_MIGRATION.md`.
+Install separately using `adb install -r dist/<filename>.apk` on Android 8+ (API 26 or higher) **with updated Android System WebView 111+**. Build scripts output debug-signed packages for QA only. Do not publish those. For distribution use each Android project's signed release build in Android Studio with protected signing keys, unique version codes for upgrades, and an approved target API. Back up before changing signatures or uninstalling: uninstalling clears the local database. If an existing installation has the same application ID, never replace or uninstall it without confirming compatibility and exporting its data.
 
-## Privacy
+`.github/workflows/android-build.yml` runs four independent non-fail-fast jobs after upload, each with its own APK artifact. Upload the contents of this folder, including hidden files. This archive is prepared as a repository root; upload it as the contents of the repository, including hidden files.
 
-This repository is private. Do not commit API keys, credentials, personal records, database files, backups, or real store data.
+## Try locally without Android
+
+Run `node scripts/preview.mjs` from here and visit http://127.0.0.1:4080. Use the edition selector to inspect the four editions in the preview. The preview starts with no demo products or transactions. Settings → Reset workspace clears records for the current edition only. Android bundles the assets and stores records in its own app-private SQLite database. No remote database is used.
+
+Read [operating guide](documentation/operations.md), [architecture and security](documentation/architecture.md), [branding](documentation/branding.md), and [tests and outstanding release checks](documentation/testing.md).
