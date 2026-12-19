@@ -39,7 +39,7 @@ Open the repository's **Settings → Secrets and variables → Actions → New r
 To copy the keystore's Base64 text to the Windows clipboard in PowerShell, run this from the folder containing the keystore:
 
 ```powershell
-[Convert]::ToBase64String([IO.File]::ReadAllBytes(".\\stockwise-release.jks")) | Set-Clipboard
+[Convert]::ToBase64String([IO.File]::ReadAllBytes(".\stockwise-release.jks")) | Set-Clipboard
 ```
 
 Paste that clipboard value only into the GitHub secret named `STOCKWISE_KEYSTORE_BASE64`, then clear the clipboard. Do not put the raw keystore file in the repository. GitHub Actions decodes it into a temporary runner folder, uses it for signing, and removes the runner when the job finishes.
