@@ -1,10 +1,52 @@
+def releaseSigning = [
+    storeFile: providers.environmentVariable("STOCKWISE_KEYSTORE_PATH").orNull,
+    storePassword: providers.environmentVariable("STOCKWISE_STORE_PASSWORD").orNull,
+    keyAlias: providers.environmentVariable("STOCKWISE_KEY_ALIAS").orNull,
+    keyPassword: providers.environmentVariable("STOCKWISE_KEY_PASSWORD").orNull
+]
+def releaseSigningConfigured = releaseSigning.values().every {
+    it != null && !it.trim().isEmpty()
+}
+
 plugins { id 'com.android.application' version '8.9.2' }
+
 android {
- namespace 'ph.edu.stockwise.beverage.next'
- compileSdk 35
- defaultConfig { applicationId 'ph.edu.stockwise.beverage.next'; minSdk 26; targetSdk 35; versionCode 1; versionName '1.0' }
- sourceSets.main {
-  java.srcDir '../../../shared/java'
-  assets.srcDirs = ['../source','../../../shared/web','../../../shared/next']
- }
+    namespace 'ph.edu.stockwise.beverage.next'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'ph.edu.stockwise.beverage.next'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0.0'
+    }
+
+    signingConfigs {
+        release {
+            if (releaseSigningConfigured) {
+                storeFile file(releaseSigning.storeFile)
+                storePassword releaseSigning.storePassword
+                keyAlias releaseSigning.keyAlias
+                keyPassword releaseSigning.keyPassword
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            // Keep the WebView bridge and bundled JavaScript straightforward for
+            // the first direct-distribution release. Enable shrinking only after
+            // adding and testing explicit keep rules.
+            minifyEnabled false
+            if (releaseSigningConfigured) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    sourceSets.main {
+        java.srcDir '../../../shared/java'
+        assets.srcDirs = ['../source','../../../shared/web','../../../shared/next']
+    }
 }
