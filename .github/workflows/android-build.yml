@@ -25,6 +25,8 @@ jobs:
           node-version: '22'
       - name: Validate JavaScript and run tests
         run: bash scripts/validate-all
+      - name: Check release shell scripts
+        run: bash -n scripts/build-release scripts/build-release-all
 
   android:
     name: Build ${{ matrix.app }}
