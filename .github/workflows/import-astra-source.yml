@@ -30,8 +30,8 @@ jobs:
           repo = Path.cwd()
           chunk_dir = repo / 'upload-chunks'
           parts = sorted(chunk_dir.glob('part-*.txt'))
-          if len(parts) != 7:
-              raise SystemExit(f'Expected 7 source chunks, found {len(parts)}')
+          if len(parts) != 19:
+              raise SystemExit(f'Expected 19 source chunks, found {len(parts)}')
           encoded = ''.join(p.read_text().strip() for p in parts)
           archive_bytes = base64.b64decode(encoded, validate=True)
           archive = Path('/tmp/stockwise-astra-source.tar.xz')
@@ -61,7 +61,6 @@ jobs:
           if missing or not expected_apps.issubset(actual_apps):
               raise SystemExit(f'Archive structure invalid. Missing: {missing}; apps: {sorted(actual_apps)}')
 
-          # Replace the inherited project snapshot on this branch with the cleaned Astra repository.
           for child in list(repo.iterdir()):
               if child.name == '.git':
                   continue
