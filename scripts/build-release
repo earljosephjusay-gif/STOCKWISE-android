@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+slug=${1:?Specify an application directory name}
+case "$slug" in
+  grocery-classic) id=ph.edu.stockwise.app; display=Grocery-Classic ;;
+  beverage-classic) id=ph.edu.stockwise.beverage; display=Beverage-Classic ;;
+  grocery-next) id=ph.edu.stockwise.grocery.next; display=Grocery-Next ;;
+  beverage-next) id=ph.edu.stockwise.beverage.next; display=Beverage-Next ;;
+  *) echo "Unknown edition: $slug" >&2; exit 2 ;;
+esac
+
+for tool in java javac gradle unzip; do
+  command -v "$tool" >/dev/null || { echo "$slug: missing $tool" >&2; exit 1; }
+done
+
+: "${STOCKWISE_KEYSTORE_PATH:?Set STOCKWISE_KEYSTORE_PATH to your private keystore file}"
+: "${STOCKWISE_STORE_PASSWORD:?Set STOCKWISE_STORE_PASSWORD}"
+: "${STOCKWISE_KEY_ALIAS:?Set STOCKWISE_KEY_ALIAS}"
+: "${STOCKWISE_KEY_PASSWORD:?Set STOCKWISE_KEY_PASSWORD}"
+test -s "$STOCKWISE_KEYSTORE_PATH" || { echo "Release keystore not found or empty." >&2; exit 1; }
+
+sdk=${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Set ANDROID_HOME}}
+build_tools_version=${ANDROID_BUILD_TOOLS_VERSION:-35.0.0}
+tools="$sdk/build-tools/$build_tools_version"
+for tool in apksigner aapt zipalign; do
+  test -x "$tools/$tool" || { echo "Missing Android Build Tool: $tools/$tool" >&2; exit 1; }
+done
+
+proj="apps/$slug/android"
+gradle --no-daemon -p "$proj" clean assembleRelease
+
+shopt -s nullglob
+files=("$proj"/build/outputs/apk/release/*.apk)
+[[ ${#files[@]} == 1 && -s "${files[0]}" ]] || {
+  echo "$slug: expected exactly one release APK." >&2
+  exit 1
+}
+apk=${files[0]}
+
+unzip -tq "$apk"
+"$tools/zipalign" -c -v 4 "$apk" >/dev/null
+"$tools/apksigner" verify --verbose --print-certs "$apk"
+
+badging=$("$tools/aapt" dump badging "$apk")
+actual_id=$(sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" <<<"$badging")
+[[ "$actual_id" == "$id" ]] || {
+  echo "$slug: package ID mismatch (expected $id, got $actual_id)." >&2
+  exit 1
+}
+version_name=$(sed -n "s/.*versionName='\\([^']*\\)'.*/\\1/p" <<<"$badging" | head -n 1)
+[[ -n "$version_name" ]] || { echo "$slug: missing versionName." >&2; exit 1; }
+
+for asset in entry.mjs index.html ledger.mjs shell.mjs workspace.mjs brand.svg; do
+  unzip -p "$apk" "assets/$asset" >/dev/null || {
+    echo "$slug: missing bundled asset $asset." >&2
+    exit 1
+  }
+done
+
+mkdir -p dist
+out="dist/STOCKWISE-$display-v$version_name.apk"
+cp "$apk" "$out"
+echo "Verified signed release: $out ($id, version $version_name)"
